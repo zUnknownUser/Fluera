@@ -1,6 +1,21 @@
 # Operação da API no Mac e no Railway
 
-O mesmo [Dockerfile](../api/Dockerfile) atende ao desenvolvimento local, ao comando de migração e ao servidor. O contexto de build é apenas `api/`. O iOS, as propostas de SQL em `api/deferred/`, as credenciais locais e os arquivos do repositório fora dessa pasta ficam de fora da imagem. Este roteiro não pressupõe nenhum recurso já provisionado.
+## Estado do serviço
+
+A API e o PostgreSQL estão ativos no Railway. O backend com CRUD de conta e a migração 002 foram publicados em `master` no commit `b046e26`. O resultado da CI de `582df3d` é histórico. Consulte [Continuação](CONTINUACAO.md) para o estado das validações.
+
+| Evidência | Resultado | O que confirma |
+| --- | --- | --- |
+| `db.migration` no deploy `7761f635` | `version=2`, `applied=1` | Aplicação da migração 002 no banco do Railway |
+| `db.migration` no deploy `410f79bb` | `version=2`, `applied=0` | Reexecução na mesma versão, sem novas migrações |
+| `GET /ready` | HTTP 200 | Prontidão da API e acesso ao banco naquele momento |
+| `GET /v1/account` sem token | HTTP 401 | Recusa de uma requisição sem autenticação |
+
+A autenticação com um token real e o CRUD de ponta a ponta seguem sem validação. Não é preciso reaplicar a 002 ou recriar os serviços para verificar o login.
+
+## Imagem da API
+
+O `api/Dockerfile` atende ao desenvolvimento local, ao migrador e ao servidor. O contexto de build é `api/`. A imagem exclui o iOS, os rascunhos SQL de `api/deferred/` e as credenciais locais.
 
 ## Ensaio local no macOS
 
@@ -19,9 +34,9 @@ curl -i http://127.0.0.1:8080/ready
 curl -i http://127.0.0.1:8080/v1/system/info
 ```
 
-Se já houver `.env`, preserve os valores pessoais e confira [as opções locais](../.env.example). Use uma senha hexadecimal aleatória, pois ela também fará parte da URI de teste. Alterar a variável de um banco já inicializado não troca a senha que está no volume. Nunca publique `.env` nem compartilhe a saída de `docker compose config` sem `--quiet`, que inclui variáveis expandidas.
+Se já houver `.env`, preserve os valores pessoais e confira as opções locais em `.env.example`. Use uma senha hexadecimal aleatória, pois ela também fará parte da URI de teste. Alterar a variável de um banco já inicializado não troca a senha que está no volume. Nunca publique `.env` nem compartilhe a saída de `docker compose config` sem `--quiet`, que inclui variáveis expandidas.
 
-O [Compose](../compose.yaml) mantém a porta 5432 do banco de desenvolvimento e a 8080 da API no loopback. O contêiner `migrate` aguarda o PostgreSQL, aplica o manifesto técnico e sai com código zero em caso de sucesso. A API aguarda esse término e o Compose verifica `/ready`. Para repetir a migração usando a imagem atual e testar as duas suítes, siga esta sequência.
+O Compose mantém a porta 5432 do banco de desenvolvimento e a 8080 da API no loopback. O contêiner `migrate` aguarda o PostgreSQL, aplica as migrações pendentes do [manifesto](BANCO.md) e sai com código zero em caso de sucesso. A API aguarda esse término e o Compose verifica `/ready`. Para repetir a migração usando a imagem atual e testar as duas suítes, siga esta sequência.
 
 ```sh
 docker compose run --rm migrate
@@ -38,12 +53,12 @@ Para simular indisponibilidade em ambiente local, execute `docker compose stop d
 
 ```sh
 python3 -B -m unittest discover -s scripts -p test_load.py -v
-for path in /health /ready /v1/system/info; do
-  python3 scripts/load.py --path "$path" --warmup 100 --requests 500 --concurrency 4 || break
+for rota in /health /ready /v1/system/info; do
+  python3 scripts/load.py --path "$rota" --warmup 100 --requests 500 --concurrency 4 || break
 done
 ```
 
-O primeiro comando valida o [medidor](../scripts/load.py) contra um servidor descartável. O segundo mede a API da máquina local. O cliente usa conexões HTTP/1.1 reutilizáveis, com até quatro requisições simultâneas e sem retentativas. Faz uma nova requisição assim que a anterior termina. O argumento `--port` permite escolher outra porta de loopback.
+O primeiro comando valida o medidor `scripts/load.py` contra um servidor descartável. O segundo mede somente as três sondas da API local. As latências obtidas não representam as operações de conta nem o desempenho do Railway. O cliente usa conexões HTTP/1.1 reutilizáveis, com até quatro requisições simultâneas e sem retentativas. Faz uma nova requisição assim que a anterior termina. O argumento `--port` permite escolher outra porta de loopback.
 
 - A seção `sample` do JSON exclui o aquecimento `warmup`. A duração individual vai do início do envio à leitura do corpo. Inclui o transporte e exclui a validação JSON feita pelo cliente.
 - Os percentis em milissegundos usam a posição superior de cada fração da série ordenada de sucessos. Falhas de transporte, status diferente de 200, ausência de `X-Request-Id` e corpo inválido contam como erros. Um erro em qualquer fase produz código de saída 1. Sem sucessos, os percentis ficam nulos.
@@ -51,20 +66,21 @@ O primeiro comando valida o [medidor](../scripts/load.py) contra um servidor des
 
 ## Imagem e recursos
 
-O estágio `dependencies` usa a [imagem oficial do Clojure CLI](https://github.com/docker-library/official-images/blob/master/library/clojure) com Java 21. Só uma mudança em `deps.edn` ou na imagem base invalida essa etapa. O estágio `tests` contém também `test/`. O estágio final `runtime` reúne o JRE, os JARs resolvidos, os fontes e os recursos. Usa a [imagem Temurin em Ubuntu Noble](https://github.com/adoptium/containers/blob/main/21/jre/ubuntu/noble/Dockerfile), que inclui o `curl` usado pelo healthcheck local.
+O estágio `dependencies` usa a [imagem oficial do Clojure CLI](https://github.com/docker-library/official-images/blob/master/library/clojure) com Java 21. Separar a resolução de `deps.edn` permite reutilizar o cache quando mudam apenas os fontes. O estágio `tests` contém também `test/`. O estágio final `runtime` reúne o JRE, os JARs resolvidos, os fontes e os recursos. Usa a [imagem Temurin em Ubuntu Noble](https://github.com/adoptium/containers/blob/main/21/jre/ubuntu/noble/Dockerfile), que inclui o `curl` usado pelo healthcheck local.
 
 A JVM executa em primeiro plano com UID 10001. A imagem deixa até 60% da memória detectada pelo Java para o heap e reserva espaço para metaspace, buffers, pilhas e compilação JIT. O limite local de 768 MiB é uma configuração inicial, sujeita a medição. Verifique uso real e pausas sob carga antes de ajustar. O tempo de parada do contêiner é de 20 s, acima de `HTTP_STOP_TIMEOUT_MS=8000`. Ao elevar esse timeout, ajuste também a janela de encerramento.
 
-## Publicação futura no Railway
+## Conferência do ambiente existente
 
-**Atenção à mudança da plataforma.** A [documentação de infraestrutura como código](https://docs.railway.com/infrastructure-as-code) informa que novos serviços não podem aderir ao formato antigo e que o Railway encerrará a leitura dos arquivos legados em **1º de janeiro de 2027**. O [railway.toml](../api/railway.toml) solicitado registra os parâmetros para compatibilidade. Para um serviço novo, configure o painel conforme a tabela. A alternativa automatizada é o modelo de IaC da plataforma. A aplicação permanece independente de um SDK de provisionamento.
+Use o serviço já provisionado. O histórico registra deploy automático a partir de `master` com **Wait for CI**. Confira se essa configuração continua ativa antes de enviar alterações à branch, pois um push pode iniciar outra implantação. Ao investigar uma implantação, identifique o ambiente, o ID do deploy e a revisão associada. Examine o resultado da CI daquela revisão e os eventos do migrador e da API.
 
-Este procedimento fica para uma etapa autorizada de publicação. Serviços, armazenamento e tráfego podem ter custo. Revise ambiente e orçamento antes de criar recursos.
+- Para o monorepo, a [raiz de referência](https://docs.railway.com/deployments/monorepo) é `/api`, com o Dockerfile dessa pasta. Confira as configurações efetivas do serviço no painel.
+- Use a [referência privada do PostgreSQL](https://docs.railway.com/databases/postgresql) em `DATABASE_URL`. Mantenha o banco na [rede privada](https://docs.railway.com/networking/private-networking) e as variáveis de teste restritas ao ambiente isolado. Não copie valores de conexão para logs ou documentação.
+- Para verificar contas, confira o ambiente e o projeto Firebase com o responsável pelo serviço. Veja os [requisitos da API](../api/README.md#conta-autenticada). Não registre tokens nem credenciais do servidor.
 
-1. No ambiente de destino, selecione a instância de PostgreSQL e o serviço da API. Para um projeto novo, configure-os no mesmo ambiente e de preferência na mesma região. Preserve os dados do PostgreSQL em volume persistente. Verifique backups e procedimento de restauração.
-2. Configure a [raiz do serviço no monorepo](https://docs.railway.com/deployments/monorepo) em `/api`. Se apenas o conteúdo de `api/` for transferido como repositório independente, use `/`. Aponte para o `Dockerfile` dessa raiz. Somente em um serviço legado já habilitado para Config as Code, o caminho do arquivo de configuração é absoluto em relação ao repositório, como `/api/railway.toml`.
-3. Configure [a referência de conexão PostgreSQL](https://docs.railway.com/databases/postgresql) na API. Se o serviço de banco se chamar `Postgres`, use `DATABASE_URL=${{Postgres.DATABASE_URL}}`. Ajuste o nome conforme o serviço existente. Confira que o host é privado, no domínio `railway.internal`. Deixe o proxy TCP público desativado e a variável `DATABASE_PUBLIC_URL` fora da API. A [rede privada](https://docs.railway.com/networking/private-networking) separa os ambientes. Restrinja a variável de teste ao ambiente isolado local.
-4. Ajuste os campos de implantação abaixo antes de vincular o repositório e a branch de entrega. Confira as alterações pendentes no painel e só então autorize a publicação.
+### Parâmetros de referência
+
+A tabela preserva os parâmetros de implantação da fundação para comparação. Os valores ativos devem ser conferidos no ambiente selecionado. Alterações no serviço ou uma nova publicação dependem do escopo autorizado.
 
 | Campo | Valor |
 | --- | --- |
@@ -79,5 +95,13 @@ Este procedimento fica para uma etapa autorizada de publicação. Serviços, arm
 
 O [pré-deploy](https://docs.railway.com/deployments/pre-deploy-command) roda em contêiner separado com acesso à rede privada. Um erro interrompe a publicação. As migrações devem manter compatibilidade com a versão anterior em execução. O [healthcheck](https://docs.railway.com/deployments/healthchecks) valida a troca de versão. Para acompanhamento contínuo, monitore os logs e o estado da API depois da troca. A [janela de encerramento](https://docs.railway.com/deployments/deployment-teardown) dá tempo para o processo tratar `SIGTERM`, concluir requisições e fechar o pool antes de `SIGKILL`.
 
-5. Confira nos logs o resultado de `db.migration`, o início do processo e o retorno saudável do probe. Se houver necessidade de acesso externo, configure HTTPS somente na API. Valide as três rotas com `curl -i` pela URL HTTPS e confira os IDs de requisição.
-6. Se a nova versão falhar, investigue primeiro a migração, o host privado e a disponibilidade do banco. Reverter a imagem anterior não desfaz alterações no PostgreSQL. Uma migração confirmada exige correção posterior compatível ou restauração planejada. Consulte [operação do banco](BANCO.md).
+### Diagnóstico e recuperação
+
+Compare `db.migration`, a inicialização da API e o healthcheck no mesmo deploy. Para verificar as duas respostas HTTP sem exibir dados da conta, defina `API_ORIGIN` com a origem HTTPS da API, sem barra final, e execute sem credenciais.
+
+```sh
+curl -q -sS -o /dev/null -w 'ready HTTP %{http_code}\n' "${API_ORIGIN:?Defina a origem HTTPS da API}/ready"
+curl -q -sS -o /dev/null -w 'account sem token HTTP %{http_code}\n' "${API_ORIGIN:?Defina a origem HTTPS da API}/v1/account"
+```
+
+Se a implantação falhar, confira primeiro a migração, a conexão privada e a disponibilidade do banco. Reverter a imagem da API não desfaz o SQL confirmado. Para uma correção posterior ou uma restauração planejada, consulte o [guia do banco](BANCO.md).

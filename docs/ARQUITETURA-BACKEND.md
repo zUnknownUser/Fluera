@@ -1,8 +1,14 @@
-# Arquitetura do backend · Etapa 02
+# Arquitetura do backend
 
-O Fluera tem um processo HTTP, um banco PostgreSQL e um comando separado de migração. A interface pública contém somente três verificações técnicas. O cliente iOS tem seu próprio ciclo de vida e pode iniciar sem qualquer comunicação de rede.
+O Fluera reúne diagnóstico e CRUD de conta em um processo HTTP. O PostgreSQL armazena os perfis e o histórico de migrações. O migrador é um comando separado. Consulte o [contrato da API](../api/README.md) e a [situação da entrega](CONTINUACAO.md).
 
-## Caminho de uma requisição
+## Conta autenticada
+
+O recurso `/v1/account` atende GET, POST, PUT e DELETE. O servidor usa o UID obtido pela verificação do token Firebase para delimitar o perfil. A persistência usa SQL parametrizado e depende da [migração 002](BANCO.md), já aplicada no Railway. A exclusão pela API afeta o perfil PostgreSQL. A identidade Firebase e a autorização da Apple têm ciclos de vida próprios.
+
+A recusa com 401 no Railway foi observada em GET sem token. Os testes locais de integração usaram um verificador simulado. O caminho com token real, o isolamento entre identidades e a recuperação de uma exclusão parcial ainda precisam de validação.
+
+## Caminho de uma requisição de diagnóstico
 
 ```mermaid
 flowchart TD
@@ -20,10 +26,10 @@ flowchart TD
     K --> A
 ```
 
-1. O [ponto de entrada](../api/src/app/main.clj) lê o ambiente. [system.clj](../api/src/app/system.clj) injeta o pool, as funções de acesso e a saída de logs. O Integrant inicia os componentes segundo as referências entre eles. Um erro de inicialização libera os componentes já abertos.
-2. O [middleware](../api/src/app/infrastructure/http/middleware.clj) aceita um identificador técnico válido ou gera um UUID e captura o instante inicial. Um ID com caracteres de controle é substituído. O corpo tem limite tanto para tamanhos declarados quanto para fluxos de tamanho desconhecido. Para o contrato atual, qualquer corpo não vazio é inválido.
-3. O [roteador](../api/src/app/infrastructure/http/routes.clj) conhece a lista de operações. `/health` e `/v1/system/info` dependem somente do processo. Em `/ready` o adaptador de entrada chama uma função sem argumentos, captura a amostra do pool e fornece ao BFF apenas a disponibilidade. Uma indisponibilidade de SQL leva a 503. Uma falha inesperada no código leva a 500.
-4. O [BFF](../api/src/app/bff/system.clj) devolve valores imutáveis compatíveis com o iPhone. O [contrato](../api/src/app/infrastructure/http/contract.clj) usa validadores Malli construídos ao carregar o namespace. Uma chave de saída não prevista causa erro controlado. O JSON é serializado na borda.
+1. O ponto de entrada (`main.clj`) lê o ambiente. `system.clj` injeta o pool, as funções de acesso e a saída de logs. O Integrant inicia os componentes segundo as referências entre eles. Um erro de inicialização libera os componentes já abertos.
+2. O middleware (`infrastructure/http/middleware.clj`) aceita um identificador técnico válido ou gera um UUID e captura o instante inicial. Um ID com caracteres de controle é substituído. O corpo tem limite tanto para tamanhos declarados quanto para fluxos de tamanho desconhecido. Nas três sondas, qualquer corpo não vazio é inválido. O CRUD segue as regras de cada operação.
+3. O roteador (`infrastructure/http/routes.clj`) conhece a lista de operações. `/health` e `/v1/system/info` dependem somente do processo. Em `/ready` o adaptador de entrada chama uma função sem argumentos, captura a amostra do pool e fornece ao BFF apenas a disponibilidade. Uma indisponibilidade de SQL leva a 503. Uma falha inesperada no código leva a 500.
+4. O BFF (`bff/system.clj`) devolve valores imutáveis compatíveis com o iPhone. O contrato (`infrastructure/http/contract.clj`) usa validadores Malli construídos ao carregar o namespace. Uma chave de saída não prevista causa erro controlado. O JSON é serializado na borda.
 5. A resposta recebe cabeçalhos de correlação e cache. A telemetria registra somente campos técnicos declarados, com a categoria `unmatched` para caminhos desconhecidos. URLs arbitrárias, identificadores de usuário, consultas, corpos e mensagens de exceção ficam fora do log da aplicação.
 
 ## Regras de dependência
@@ -38,23 +44,23 @@ flowchart TD
 | `bff/system.clj` | Projeção técnica para o protocolo público | Dados simples, sem relógio, HTTP, JDBC ou estado global |
 | `migrate.clj` | Comando de migração e código de saída | Nunca abre o servidor HTTP |
 
-A fronteira hexagonal atual é pequena. O servidor recebe `probe!`, `pool-stats` e `emit!` como funções. Os testes substituem esses efeitos e podem controlar o relógio e a geração de IDs. O cálculo de percentis e as projeções do BFF não realizam I/O. O estado mutável de medição fica na infraestrutura, limitado por rota e por processo. Não há domínio de aprendizagem nesta etapa.
+Para as sondas, o servidor recebe `probe!`, `pool-stats` e `emit!` como funções. Os testes substituem esses efeitos e podem controlar o relógio e a geração de IDs. O cálculo de percentis e as projeções do BFF não realizam I/O. O estado mutável de medição fica na infraestrutura, limitado por rota e por processo.
 
 ## Operação e tempos
 
 - `system.started` identifica a porta e `system.stopped` confirma o término do hook. No encerramento da JVM, Jetty recebe a solicitação de parada e aguarda a drenagem até o limite configurado. Só depois o Integrant fecha HikariCP. Quedas abruptas podem impedir o hook.
-- `http.request` contém `requestId`, `route`, `status`, `timestamp` e `durationMs`. Esse tempo começa no middleware e termina depois da preparação do JSON. Exclui fila anterior ao Ring, escrita do próprio log, envio ao cliente e renderização. O cliente mede a viagem completa no [teste de carga](../scripts/load.py).
+- `http.request` contém `requestId`, `route`, `status`, `timestamp` e `durationMs`. Esse tempo começa no middleware e termina depois da preparação do JSON. Exclui fila anterior ao Ring, escrita do próprio log, envio ao cliente e renderização. O cliente mede a viagem completa no [teste de carga](RAILWAY.md#medir-latência-no-mac).
 - Em `/ready`, `poolWaitMs` mede a obtenção de conexão, inclusive o custo de criar uma nova se necessário. `queryMs` mede a chamada JDBC ao PostgreSQL. `dbMs` é a soma desses dois tempos. O restante é `processingMs`, inclusive fechamento da conexão. Quando a aquisição falha, `queryMs` vale zero. A amostra do pool registra conexões ativas, ociosas, totais, máximo configurado e threads esperando.
-- `db.slow` sinaliza uma consulta que alcançou `SLOW_DB_MS`. O único SQL de atendimento atual é a sonda de prontidão. Essa medição não intercepta automaticamente consultas futuras. Instrumente cada novo adaptador sem registrar SQL ou parâmetros.
+- `db.slow` sinaliza uma consulta que alcançou `SLOW_DB_MS`. Os tempos da sonda de prontidão descrevem o custo de `SELECT 1`. Para avaliar o CRUD, meça as consultas de conta separadamente. Instrumente cada novo adaptador sem registrar SQL ou parâmetros.
 - `http.latency` apresenta p50, p95 e p99 pelo método da posição superior, amostras e erros. Cada rota tem uma fila limitada. A ordenação ocorre em uma cópia, fora do bloqueio da fila. Há uma janela separada para rotas desconhecidas. Não agregue percentis de instâncias diferentes como se fossem medições individuais.
 - As janelas são reiniciadas junto com o processo. O logger escreve uma linha por evento de forma sincronizada e não persiste dados no servidor. Uma saída lenta pode aumentar a latência observada pelo cliente. Bibliotecas podem emitir avisos próprios em stderr.
 
 ## Inclusão de módulos após aprovação funcional
 
-1. Registrar o contrato aprovado e seus exemplos, os efeitos externos e os critérios de aceitação. Usar [OpenAPI](../api/resources/openapi.json) como ponto de revisão junto do cliente Swift.
+1. Registrar o contrato aprovado e seus exemplos, os efeitos externos e os critérios de aceitação. Usar o contrato OpenAPI (`api/resources/openapi.json`) como ponto de revisão junto do cliente Swift.
 2. Criar `app.modules.<nome>` somente quando houver código específico. Manter decisões de domínio em funções sobre valores imutáveis e chamar essas funções a partir de uma operação que recebe as dependências explicitamente. Extrair `app.shared` apenas quando mais de um módulo precisar da mesma semântica estável.
 3. Implementar adaptadores próximos ao módulo. Compartilhar a gestão do pool. Manter transações curtas e não esperar HTTP externo com uma conexão ou lock em uso. Seguir o [procedimento de migração](BANCO.md) se houver persistência aprovada.
-4. Projetar o resultado para o BFF sem expor tabelas. Adicionar rota, esquema de saída, validação da entrada específica, limite e tratamento de falhas. O middleware atual restringe o contrato a GET sem corpo. Qualquer ampliação de métodos deve ser explícita por rota.
+4. Projetar o resultado para o BFF sem expor tabelas. Definir por operação os métodos, a autenticação, os corpos aceitos, os limites, o esquema de saída e o tratamento de falhas.
 5. Injetar dependências no sistema, criar testes de função pura, contrato, integração e falhas, e registrar a latência após aquecimento. Rodar a [suíte do backend](../api/README.md) e, quando o cliente mudar, o [scheme de integração](XCODE.md).
 
 Veja também as [decisões técnicas](DECISOES-ARQUITETURAIS.md) e a [operação no Railway](RAILWAY.md).

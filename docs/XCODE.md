@@ -1,90 +1,88 @@
-# Fluera no Mac · Fundação iOS
+# Fluera no Mac · iOS e testes
 
-Abra [ios/Fluera.xcodeproj](../ios/Fluera.xcodeproj) com o Xcode 16 ou mais recente, Swift 6 e um simulador de iPhone com iOS 17 ou posterior. O pacote local também admite macOS 14+ para rodar seus testes fora do simulador. O projeto foi escrito diretamente no formato do Xcode. Não há gerador, dependência externa do Swift ou etapa de instalação de Pods.
+**Antes de abrir o projeto, identifique a cópia.** O iOS reorganizado e configurado para acessar o Railway existe apenas localmente. O commit `b046e26` de `master` publicou o backend e a migração 002. Um clone dessa revisão não recupera as mudanças locais do app. Consulte [Continuação](CONTINUACAO.md) para o estado da entrega.
 
-**Comportamento esperado** — ao rodar o app, a janela estará vazia. O alvo hospeda a composição de dependências em SwiftUI com `EmptyView`. Não há telas, conteúdo, contas, widget ou atividade de rede no lançamento. A verificação das três rotas reais acontece apenas com a suíte de integração.
-
-## Arquitetura
-
-| Parte | Responsabilidade |
-| --- | --- |
-| [Fluera](../ios/Fluera) | Ponto de entrada, leitura de configuração do bundle e composição. `AppServices` fornece a porta opcional para diagnósticos. Origem vazia desabilita o cliente. Origem inválida gera erro de configuração e o app segue sem cliente. |
-| [LearningCore](../ios/Learning/Sources/LearningCore) | Contrato `SystemProbing` e resultados imutáveis em Swift puro, sem dependência de interface ou rede. |
-| [LearningData](../ios/Learning/Sources/LearningData) | Implementa a porta. Converte JSON e cabeçalhos em `SystemReport`, valida a origem e controla o transporte no ator `APIClient`. Depende apenas de LearningCore e SDKs do sistema. |
-| [FlueraTests](../ios/FlueraTests) | Testes de configuração no host iOS e integração optativa com a API real. |
-| [LearningDataTests](../ios/Learning/Tests/LearningDataTests) | Testes de contrato e transporte com respostas e esperas injetadas, sem servidor. |
-
-Mantenha o sentido das dependências `Fluera → LearningData → LearningCore`. O app também conhece as interfaces de LearningCore. Novos adaptadores devem converter objetos externos na borda e receber dependências por inicializador. Não adicione um target antes de identificar um limite concreto.
-
-### Rede
-
-Apenas as sondas técnicas estão acessíveis pela porta. O adaptador valida o cabeçalho `X-Request-Id` e mapeia os seguintes resultados.
-
-| GET | Resposta esperada | Resultado |
-| --- | --- | --- |
-| `/health` | 200 com `status=ok` | `.healthy` |
-| `/ready` | 200 com `status=ready` | `.ready` |
-| `/ready` | 503 com `code=not_ready` e `requestId` igual ao cabeçalho | `.notReady` imediatamente |
-| `/v1/system/info` | 200 com `apiVersion=v1` | `.information(apiVersion: "v1")` |
-
-A sessão efêmera nasce na primeira requisição, sem cache HTTP, cookies, credenciais salvas ou redirecionamentos. O limite da resposta é de 512 KiB, com timeout de 8 s por solicitação e 15 s por recurso. Um GET pode repetir até três vezes em falhas transitórias, com atraso exponencial, variação aleatória e respeito a `Retry-After`. Se o servidor pedir espera maior que 60 s, o cliente encerra a tentativa e preserva a restrição durante o prazo. Cancelamentos interrompem a operação. O sinal `HTTP` no Instruments usa o subsistema `br.com.fluera.app` e a categoria `LearningData`, sem registrar corpos ou credenciais.
+Na rodada mais recente, os **9 testes do pacote Swift passaram**. A execução de **`xcodebuild test` foi interrompida**. Ainda falta concluir a suíte do app e validar autenticação real e CRUD de ponta a ponta. Os resultados da [etapa 02](ESTADO-DA-FUNDACAO.md) referem-se a outra revisão.
 
 ## Primeira execução
 
-Use um terminal na raiz do repositório. No Xcode, confirme a seleção do pacote de ferramentas em **Settings → Locations → Command Line Tools** e instale um runtime de iPhone se necessário.
+A fundação foi preparada para Swift 6, iPhone com iOS 17 ou posterior e Xcode 16 ou mais recente. Para o pacote no Mac, a referência é macOS 14 ou posterior. Confirme os requisitos das dependências da cópia selecionada. No Xcode, confira **Settings → Locations → Command Line Tools** e os runtimes instalados.
+
+Nos exemplos, defina `PROJETO` com o caminho do projeto `.xcodeproj` da sua cópia e `PACOTE` com o diretório que contém o `Package.swift` de `Learning`. Use caminhos relativos à raiz dessa cópia. Os comandos não pressupõem uma organização de pastas comum às duas versões.
 
 ```bash
-open ios/Fluera.xcodeproj
 xcodebuild -version
-xcodebuild -list -project ios/Fluera.xcodeproj
+xcodebuild -list -project "${PROJETO:?Informe o projeto desta cópia}"
 xcrun simctl list devices available
+open "$PROJETO"
 ```
 
-Escolha **Fluera** e um iPhone no simulador. Use **⌘R** para abrir o host ou **⌘U** para testar a montagem de dependências. Não é necessário cadastrar um time para o simulador. O scheme **FlueraIntegration** serve somente para testes e exige API e banco disponíveis.
+Confira os schemes listados antes de usar os nomes abaixo. Na fundação, **Fluera** abria o app com ⌘R e executava os testes de composição com ⌘U. **FlueraIntegration** executava também as sondas técnicas. Os testes de diagnóstico não cobrem o login.
 
-Para reproduzir pelo terminal, selecione automaticamente um iPhone instalado a partir do iOS 17. Se houver vários, prefira o já iniciado. Também é possível definir `SIM_ID` manualmente com o UUID listado acima.
+## Pacote Swift e app
+
+Para repetir a suíte do pacote em Debug e Release, execute separadamente das ações do Xcode.
 
 ```bash
-SIM_ID=$(xcrun simctl list devices available --json | python3 -c '
-import json, re, sys
-phones = []
-for runtime, devices in json.load(sys.stdin)["devices"].items():
-    version = re.search(r"iOS-([0-9]+)", runtime)
-    if version and int(version[1]) >= 17:
-        phones.extend(d for d in devices if "iPhone" in d.get("deviceTypeIdentifier", d["name"]))
-if not phones:
-    sys.exit("Instale um simulador de iPhone com iOS 17 ou superior.")
-print(max(phones, key=lambda d: d["state"] == "Booted")["udid"])')
-DEST="platform=iOS Simulator,id=${SIM_ID:?Falta o UUID do simulador}"
-xcodebuild -project ios/Fluera.xcodeproj -scheme Fluera -configuration Debug -destination "$DEST" build
-xcodebuild -project ios/Fluera.xcodeproj -scheme Fluera -destination "$DEST" test
+swift test --package-path "${PACOTE:?Informe o diretório do pacote Learning}"
+swift test --package-path "$PACOTE" -c release
 ```
 
-O pacote tem suíte própria. Execute as duas configurações para conferir o limite entre HTTP local de desenvolvimento e HTTPS obrigatório em Release.
+Para o app, escolha o UUID de um iPhone disponível e defina `SIM_ID`. No mesmo terminal em que definiu `PROJETO`, rode o build e os testes do scheme correspondente.
 
 ```bash
-(cd ios/Learning && swift test && swift test -c release)
+DEST="platform=iOS Simulator,id=${SIM_ID:?Informe o UUID do simulador}"
+xcodebuild -project "${PROJETO:?Informe o projeto}" -scheme Fluera -configuration Debug -destination "$DEST" build
+xcodebuild -project "$PROJETO" -scheme Fluera -destination "$DEST" test
 ```
 
-## Integração optativa no simulador
+Consulte o relatório do Xcode ou o `.xcresult`. Registre o destino, a revisão e quantos testes passaram, falharam ou foram ignorados. Se a execução parar antes do fim, registre a interrupção. Um build ou `build-for-testing` concluído confirma a compilação.
 
-Inicie a API e o PostgreSQL seguindo o [guia do backend](../api/README.md). No mesmo terminal em que definiu `DEST`, confirme a prontidão e rode o segundo scheme.
+## Destino da API e diagnóstico
+
+A cópia reorganizada aponta para o [Railway](RAILWAY.md). Antes de testar, confira qual origem de API foi incorporada ao app em Debug ou Release. Na fundação, o padrão de Debug era o servidor local e Release podia iniciar com a origem vazia. Iniciar o [backend local](../README.md#iniciar-o-backend-local) não muda a configuração do app.
+
+Se a cópia tiver o scheme de integração da fundação, defina `API_ORIGIN` com a mesma origem do app, sem barra final. Para o Railway use HTTPS. Para o Compose no simulador, use `http://localhost:8080` apenas se o app estiver configurado para esse destino.
 
 ```bash
-curl -fsS http://localhost:8080/ready
-xcodebuild -project ios/Fluera.xcodeproj -scheme FlueraIntegration -destination "$DEST" test
+curl -fsS "${API_ORIGIN:?Confira a origem do app}/ready"
+xcodebuild -project "${PROJETO:?Informe o projeto}" -scheme FlueraIntegration -destination "${DEST:?Selecione o simulador}" test
 ```
 
-Confira se `ServiceIntegrationTests.testRunningAPIAndDatabase` passou e não ficou ignorado. Esse teste usa a URL do bundle, exige três IDs de requisição distintos e falha quando o PostgreSQL está indisponível. A flag `FLUERA_RUN_INTEGRATION=1` só é aplicada pela ação Test do segundo scheme. O scheme padrão exclui a classe de integração.
+Na fundação, apenas a ação Test de `FlueraIntegration` definia `FLUERA_RUN_INTEGRATION=1`. Confira se `ServiceIntegrationTests.testRunningAPIAndDatabase` foi executado e aprovado. Esse teste exige três IDs de requisição distintos e a disponibilidade do banco.
+
+| Sonda | Resposta esperada | Resultado do adaptador |
+| --- | --- | --- |
+| `GET /health` | 200 com `status=ok` | `.healthy` |
+| `GET /ready` | 200 com `status=ready` | `.ready` |
+| `GET /ready` | 503 com `code=not_ready` e `requestId` igual ao cabeçalho | `.notReady` |
+| `GET /v1/system/info` | 200 com `apiVersion=v1` | `.information(apiVersion: "v1")` |
+
+## Login e perfil na cópia local
+
+Na cópia local, o app integra a sessão Firebase com Apple e Google ao [perfil da API](../api/README.md#conta-autenticada). O registro de implementação cita `ProfileSession`, `AccountProfileService` e `HTTPAccountClient` para a sessão, as operações de perfil e o transporte HTTP. O aviso de indisponibilidade dos botões pertencia à primeira interface da etapa 02. Para a versão integrada, use contas de teste e siga as [verificações de login, isolamento e exclusão](CONTINUACAO.md#próximas-verificações).
+
+Na exclusão, confira separadamente a remoção do perfil, a revogação da autorização da Apple quando aplicável e a remoção da identidade Firebase. Uma falha entre essas operações pode exigir retomada.
+
+## Módulos e transporte
+
+Mantenha o sentido das dependências `Fluera → LearningData → LearningCore`. O app também conhece as interfaces de `LearningCore`.
+
+| Parte | Responsabilidade |
+| --- | --- |
+| `Fluera` | Interface, composição, configuração e sessão do usuário |
+| `LearningCore` | Contratos e resultados de domínio, sem dependência de interface ou rede |
+| `LearningData` | Adaptadores HTTP e conversão das respostas para tipos do núcleo |
+| Testes do pacote | Contrato e transporte com respostas injetadas |
+| Testes do app | Composição no host e integração conforme o scheme |
+
+Na fundação, o transporte de diagnóstico abria uma sessão efêmera no primeiro uso, sem cache, cookies, credenciais salvas ou redirecionamentos. Limitava respostas a 512 KiB, com 8 s por solicitação e 15 s por recurso. Leituras GET podiam ter até três novas tentativas em falhas transitórias, com atraso exponencial e respeito a `Retry-After`. Esperas acima de 60 s encerravam a tentativa e preservavam a restrição pelo prazo indicado. Não estenda essas regras automaticamente às escritas de conta.
 
 ## Configuração local e aparelho
 
-- [Base.xcconfig](../ios/Config/Base.xcconfig) herda opcionalmente `ios/Config/Local.xcconfig`, ignorado pelo Git. O bundle ID provisório é `br.com.fluera.app`. Os arquivos [Debug.plist](../ios/Config/Debug.plist) e [Release.plist](../ios/Config/Release.plist) complementam o Info.plist gerado pelo Xcode.
-- Em Debug, a origem padrão é `http://localhost:8080`. Só há exceção de rede local no plist de Debug e o cliente só admite HTTP em loopback. Em Release a origem está vazia e o cliente exige HTTPS quando configurado. Defina apenas esquema, host e porta opcional. A versão faz parte da rota.
-- Em iPhone físico, `localhost` aponta para o telefone. Para acessar uma API disponível nesse aparelho, informe o endereço HTTPS com certificado confiável. Mantenha o banco privado. Para testar apenas a composição, o host abre mesmo sem API.
-- Para assinar em aparelho, defina seu time e um identificador exclusivo em `Local.xcconfig`, com assinatura automática. Não há App Groups ativos. O arquivo `Shared.entitlements` preexistente fica fora dos targets.
-
-Modelo opcional para `ios/Config/Local.xcconfig`. Substitua apenas os campos necessários. Use a variável de barra para evitar que o Xcode interprete `//` como comentário. Nenhum segredo deve entrar no bundle.
+- Confira as referências do target antes de trocar de máquina. Preserve configurações locais de assinatura e arquivos pessoais, como `Local.xcconfig` e `GoogleService-Info.plist`. Não inclua credenciais administrativas no app.
+- No iPhone físico, `localhost` aponta para o telefone. Use uma origem HTTPS com certificado confiável e mantenha o banco privado. Para assinar em aparelho, confirme o time e o identificador do app.
+- Se a revisão usar as variáveis da fundação, defina apenas esquema, host e porta opcional na origem. A versão da API faz parte da rota. O exemplo usa uma variável de barra para evitar o início de comentário em `.xcconfig`.
 
 ```xcconfig
 DEVELOPMENT_TEAM = SEU_TIME
@@ -94,9 +92,4 @@ FLUERA_DEBUG_API = https:$(FLUERA_SLASH)$(FLUERA_SLASH)seu-host.example
 
 ## Verificação estrutural
 
-```bash
-plutil -lint ios/Fluera.xcodeproj/project.pbxproj ios/Config/Debug.plist ios/Config/Release.plist ios/Config/Shared.entitlements
-python3 scripts/check_xcode.py
-```
-
-Estas verificações foram executadas no Windows. Conferem a leitura dos arquivos, referências, associação dos produtos locais, configurações e schemes. A compilação Swift, a resolução pelo Xcode, os testes no macOS e no iOS, a assinatura e a integração com o serviço real continuam pendentes de execução no Mac.
+Quando disponível e compatível com a árvore selecionada, `python3 scripts/check_xcode.py` confere referências, fontes, recursos, dependências e schemes. Use `plutil -lint` nos arquivos do projeto e de configuração da revisão em uso. Essas verificações complementam a compilação e os testes no Xcode.

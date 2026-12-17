@@ -1,29 +1,21 @@
-# Fluera · Fundação técnica
+# Fluera
 
-Etapa 02 · Swift 6, iPhone com iOS 17+, Clojure/JVM e PostgreSQL. A API expõe três rotas técnicas. O app abre uma janela vazia e só acessa a API quando um teste pede. Ainda não existem telas ou regras de produto.
+Aplicativo iOS em Swift 6 com API Clojure/JVM e PostgreSQL. O backend de contas e a migração `002_accounts.sql` foram publicados em `master` no commit `b046e26`. O Railway está ativo e a [migração 002 foi aplicada](docs/BANCO.md#versão-2-confirmada-no-railway) no banco. A autenticação real e o CRUD de ponta a ponta ainda não foram validados.
 
-**Para retomar no Mac**, clone o repositório uma vez ou extraia o ZIP completo. Trabalhe na raiz que contém `compose.yaml`. O projeto do Xcode depende de `ios/Learning` e `ios/Config` por caminhos relativos.
+**Comece por [Continuação](docs/CONTINUACAO.md).** A reorganização do iOS e a configuração do cliente para o Railway existem apenas localmente. Essas alterações não acompanham o clone de `b046e26`.
+
+## Obter a versão publicada
+
+Em uma máquina nova, execute uma vez. Se já tiver uma cópia com alterações locais, preserve-a antes de atualizar.
 
 ```sh
 git clone --branch master https://github.com/zUnknownUser/Fluera.git
 cd Fluera
 ```
 
-## 1. Abrir no Xcode
+## Iniciar o backend local
 
-Com Xcode 16+ selecionado, um simulador de iPhone iOS 17+ instalado e Python 3.10+, confira a estrutura antes de compilar.
-
-```sh
-python3 scripts/check_xcode.py
-xcodebuild -list -project ios/Fluera.xcodeproj
-open ios/Fluera.xcodeproj
-```
-
-Selecione **Fluera** e um iPhone no simulador. Use ⌘R para executar e ⌘U para testar a composição sem rede. Os testes de transporte são uma suíte separada do pacote local. No macOS 14+ execute `(cd ios/Learning && swift test && swift test -c release)`. O [guia do Xcode](docs/XCODE.md) traz os comandos de build que ficaram para o Mac, seleção de simulador, assinatura e teste em aparelho.
-
-## 2. Iniciar o backend local
-
-Com Docker Desktop iniciado, use os comandos abaixo. Se o arquivo `.env` já existir, confira a senha do banco antes de continuar. O comando de inicialização preserva o arquivo existente.
+Parta da raiz que contém `compose.yaml`, com Docker Desktop em execução. Use um banco de desenvolvimento. A inicialização executa as migrações pendentes. Preserve o arquivo `.env` e a senha do volume local se já existirem.
 
 ```sh
 test -f .env || (umask 077 && printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env)
@@ -32,30 +24,27 @@ docker compose up -d --build --wait
 curl -fsS http://localhost:8080/ready
 ```
 
-A resposta esperada é `{"status":"ready"}`. Se o serviço não subir, consulte `docker compose ps -a` e `docker compose logs --tail=100 migrate api`. A única tabela prevista é `schema_migrations`.
+A resposta esperada é `{"status":"ready"}`. Se a subida falhar, consulte `docker compose ps -a` e examine localmente os logs de `migrate` e `api`. Confira a versão do schema pelo [guia do banco](docs/BANCO.md). Para testar o CRUD autenticado, veja os requisitos da [API](api/README.md).
 
-## 3. Validar as duas pontas
+## Testar no Mac
 
-Com o backend disponível, selecione **FlueraIntegration** e pressione ⌘U. Verifique que `ServiceIntegrationTests.testRunningAPIAndDatabase` passou sem ser ignorado. A chamada a `/ready` inclui uma consulta ao PostgreSQL. Para executar os testes do servidor de forma isolada e depois encerrar o ambiente local, use a sequência abaixo.
+- **iOS** — identifique a cópia e a origem da API no [guia do Xcode](docs/XCODE.md). Iniciar o Compose não muda o destino configurado no app. Execute separadamente os testes do pacote Swift e os do app.
+- **Backend** — na raiz, rode as duas suítes abaixo. O perfil de integração usa um banco de testes separado. Encerre o ambiente local quando terminar.
 
 ```sh
 docker compose --profile test run --rm --build unit
 docker compose --profile test run --rm --build integration
-python3 scripts/load.py --path /ready --warmup 100 --requests 500 --concurrency 4
 docker compose --profile test down
 ```
 
-## Mapa para continuidade
+## Guias
 
-| Para encontrar | Consulte |
+| Assunto | Referência |
 | --- | --- |
-| O que mudou, resultados, riscos e próximos testes | [Estado da fundação](docs/ESTADO-DA-FUNDACAO.md) |
-| Configuração do iPhone e isolamento entre módulos | [Xcode](docs/XCODE.md) |
-| Operação local com ou sem CLI do Clojure | [API](api/README.md) |
-| Dependências, fluxo HTTP e inclusão de módulos | [Arquitetura do backend](docs/ARQUITETURA-BACKEND.md) |
-| Motivos das escolhas e limitações | [Decisões arquiteturais](docs/DECISOES-ARQUITETURAIS.md) |
-| Respostas e códigos de erro | [OpenAPI](api/resources/openapi.json) |
-| Banco, timeouts, isolamento e migrações | [PostgreSQL](docs/BANCO.md) |
-| Docker, medição e publicação futura | [Railway](docs/RAILWAY.md) |
-
-A validação no Windows usou um banco descartável. Não houve build do iOS, criação de imagem Docker ou deploy. A continuação funcional depende das próximas especificações.
+| Entregas, evidências e próximas verificações | [Continuação](docs/CONTINUACAO.md) |
+| Aplicativo, dependências e simulador | [Xcode](docs/XCODE.md) |
+| Contrato HTTP e execução com Clojure CLI | [API e contrato OpenAPI](api/README.md) |
+| Camadas e motivos das escolhas | [Arquitetura do backend](docs/ARQUITETURA-BACKEND.md) e [decisões](docs/DECISOES-ARQUITETURAIS.md) |
+| Histórico de migrações, testes isolados e recuperação | [PostgreSQL](docs/BANCO.md) |
+| Serviço ativo, Docker e medição local | [Railway](docs/RAILWAY.md) |
+| Verificações e medições da etapa 02 | [Estado da fundação](docs/ESTADO-DA-FUNDACAO.md) |

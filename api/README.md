@@ -1,10 +1,25 @@
 # API do Fluera
 
-Servidor técnico único. O diretório `api/` é uma unidade de implantação independente. A documentação, o Compose local e o medidor de carga ficam na raiz do monorepo. Para iniciar rapidamente pelo Docker, siga o [guia da raiz](../README.md).
+A API reúne as sondas técnicas e o CRUD de conta. O diretório `api/` é a unidade de implantação. O Compose e o medidor de carga ficam na raiz do monorepo. Para iniciar pelo Docker, siga o [guia da raiz](../README.md).
 
-## Contrato
+## Conta autenticada
 
-O arquivo [OpenAPI 3.0.3](resources/openapi.json) é a descrição pública. As rotas aceitam GET sem corpo e sem parâmetros de consulta. Não há autenticação ou dados pessoais nesta etapa.
+O commit `b046e26` de `master` inclui o CRUD de `/v1/account` e a [migração 002, já aplicada no Railway](../docs/BANCO.md#versão-2-confirmada-no-railway). Consulte o contrato OpenAPI em `api/resources/openapi.json` para os corpos de cada operação, códigos de resposta e exemplos.
+
+| Método em `/v1/account` | Operação sobre o perfil do UID autenticado |
+| --- | --- |
+| GET | Consultar o perfil |
+| POST | Criar o perfil |
+| PUT | Atualizar o perfil |
+| DELETE | Remover apenas o perfil no PostgreSQL. A identidade Firebase permanece separada |
+
+O servidor identifica o usuário pelo UID do token Firebase verificado. O Firebase Admin admite credenciais padrão do ambiente (ADC) ou a conta de serviço em `FIREBASE_SERVICE_ACCOUNT_JSON`, com `FIREBASE_PROJECT_ID`. Confira qual opção está configurada no ambiente de teste e se o cliente usa o mesmo projeto. Mantenha as credenciais do servidor fora do cliente, dos arquivos versionados e dos logs.
+
+No Railway, `GET /v1/account` sem token retornou HTTP 401. A validação com identidade real está pendente. A [continuação](../docs/CONTINUACAO.md) separa os resultados com verificador simulado dos testes necessários com os provedores.
+
+## Diagnóstico
+
+As três rotas a seguir aceitam GET sem corpo e sem parâmetros de consulta. Essas restrições são específicas do diagnóstico.
 
 | Chamada | HTTP 200 | Comportamento |
 | --- | --- | --- |
@@ -18,7 +33,9 @@ curl -i -H 'X-Request-Id: mac-test-01' http://localhost:8080/ready
 curl -i http://localhost:8080/v1/system/info
 ```
 
-Cada resposta do Ring contém `X-Request-Id` e `Cache-Control: no-store`. Uma identificação de entrada com 1 a 64 letras ASCII, números, pontos, traços ou sublinhados é reaproveitada. Na falta de um valor válido o servidor gera um UUID. Use identificadores técnicos sem dados pessoais. As falhas seguem o formato `{"code":"not_ready","requestId":"mac-test-01"}`. Problemas de protocolo podem ser recusados diretamente por Jetty ou por um proxy antes do Ring.
+As respostas técnicas do Ring incluem `X-Request-Id` e `Cache-Control: no-store`. Uma identificação de entrada com 1 a 64 letras ASCII, números, pontos, traços ou sublinhados é reaproveitada. Na falta de um valor válido o servidor gera um UUID. Use identificadores técnicos sem dados pessoais. As falhas seguem o formato `{"code":"not_ready","requestId":"mac-test-01"}`. Problemas de protocolo podem ser recusados diretamente por Jetty ou por um proxy antes do Ring.
+
+### Erros das rotas de diagnóstico
 
 | HTTP | Código | Condição |
 | ---: | --- | --- |
@@ -46,11 +63,10 @@ export DB_USER=tutor
 export POSTGRES_PASSWORD="$(sed -n 's/^POSTGRES_PASSWORD=//p' .env)"
 export API_HOST=127.0.0.1 PORT=8080
 cd api
-clojure -M:migrate
-clojure -M:run
+clojure -M:migrate && clojure -M:run
 ```
 
-Esses comandos usam apenas o banco do Compose. Se a API do Compose já estiver rodando, pare-a com `docker compose stop api` na raiz antes de usar a porta 8080. A JVM não importa `.env` automaticamente. Use Ctrl+C para pedir o encerramento. Uma migração com erro retorna código 1. O servidor não executa alterações de schema no boot.
+Esses comandos preparam a conexão ao banco local do Compose. A autenticação com Firebase requer configuração separada no ambiente da JVM. Se a API do Compose já estiver rodando, pare-a com `docker compose stop api` na raiz antes de usar a porta 8080. A JVM não importa `.env` automaticamente. Use Ctrl+C para pedir o encerramento. Uma migração com erro retorna código 1. O servidor não executa alterações de schema no boot.
 
 ## Testes
 
@@ -67,10 +83,10 @@ Esses comandos usam apenas o banco do Compose. Se a API do Compose já estiver r
 | `PORT` | 8080 | Porta de 1 a 65535, injetada pelo Railway |
 | `HTTP_IDLE_TIMEOUT_MS` | 10000 | Inatividade da conexão, 500 a 120000 ms |
 | `HTTP_STOP_TIMEOUT_MS` | 8000 | Espera para drenar o servidor, 100 a 120000 ms |
-| `HTTP_MAX_BODY_BYTES` | 16384 | Limite de 1 a 1048576 bytes, os GET atuais exigem corpo vazio |
+| `HTTP_MAX_BODY_BYTES` | 16384 | Limite de 1 a 1048576 bytes. As sondas exigem corpo vazio |
 | `HTTP_MAX_THREADS` | 32 | Máximo de threads Jetty, 12 a 256 |
 | `SLOW_DB_MS` | 200 | Limiar de alerta da consulta, 1 a 60000 ms |
 | `METRICS_WINDOW` | 1024 | Últimas 1 a 16384 amostras por rota |
 | `METRICS_LOG_EVERY` | 100 | A cada 1 a 100000 requisições por rota, emitir percentis |
 
-A configuração do banco e os limites de conexão, socket, aquisição e consulta estão no [guia do PostgreSQL](../docs/BANCO.md). A [arquitetura](../docs/ARQUITETURA-BACKEND.md) detalha os tempos registrados. O [guia de operação](../docs/RAILWAY.md) inclui pré-deploy, rede privada e os limites do formato legado do Railway.
+A configuração do banco e os limites de conexão, socket, aquisição e consulta estão no [guia do PostgreSQL](../docs/BANCO.md). A [arquitetura](../docs/ARQUITETURA-BACKEND.md) detalha os tempos registrados. O [guia de operação](../docs/RAILWAY.md) detalha a verificação do serviço ativo, o pré-deploy e a rede privada.
