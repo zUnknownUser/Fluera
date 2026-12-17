@@ -1,21 +1,45 @@
 // !$*UTF8*$!
 {
 	archiveVersion = 1;
-	classes = {};
-	objectVersion = 56;
+	classes = {
+	};
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000000000000000000001 /* FlueraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001; };
-		A10000000000000000000002 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002; };
-		A10000000000000000000003 /* AppServicesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003; };
-		A10000000000000000000004 /* LearningCore in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000001; };
-		A10000000000000000000005 /* LearningData in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000002; };
-		A10000000000000000000006 /* LearningCore in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000003; };
+		A05048D130D361CE00572135 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A05048D030D361CE00572135 /* GoogleService-Info.plist */; };
+		A05048D430D3628E00572135 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = A05048D330D3628E00572135 /* FirebaseAuth */; };
+		A05048D630D3628E00572135 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = A05048D530D3628E00572135 /* FirebaseCore */; };
+		A05048D930D362AA00572135 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = A05048D830D362AA00572135 /* GoogleSignIn */; };
+		A05048DD30D363FF00572135 /* AuthSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A05048DC30D363FF00572135 /* AuthSession.swift */; };
+		A05048DF30D3644000572135 /* FirebaseAuthenticationClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A05048DE30D3644000572135 /* FirebaseAuthenticationClient.swift */; };
+		A05048E230D3650700572135 /* AuthSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A05048E130D3650700572135 /* AuthSessionTests.swift */; };
+		A05048E630D371BD00572135 /* EmailAuthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A05048E430D371BD00572135 /* EmailAuthView.swift */; };
+		A05048E730D371BD00572135 /* EmailAuthPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A05048E330D371BD00572135 /* EmailAuthPresenter.swift */; };
+		A05048E930D371FF00572135 /* EmailAuthInteractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A05048E830D371FF00572135 /* EmailAuthInteractor.swift */; };
+		A05048EB30D3721B00572135 /* EmailAuthVIPTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A05048EA30D3721B00572135 /* EmailAuthVIPTests.swift */; };
+		A05048ED30D373FA00572135 /* LoginScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = A05048EC30D373FA00572135 /* LoginScene.swift */; };
+		A10000000000000000000001 /* FlueraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* FlueraApp.swift */; };
+		A10000000000000000000002 /* AppServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* AppServices.swift */; };
+		A10000000000000000000003 /* AppServicesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* AppServicesTests.swift */; };
+		A10000000000000000000004 /* LearningCore in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000001 /* LearningCore */; };
+		A10000000000000000000005 /* LearningData in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000002 /* LearningData */; };
+		A10000000000000000000006 /* LearningCore in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000003 /* LearningCore */; };
+		A10000000000000000000007 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009 /* LoginView.swift */; };
+		A10000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* Assets.xcassets */; };
+		F10000000000000000000001 /* ProfileContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* ProfileContracts.swift */; };
+		F10000000000000000000002 /* AccountProfileService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* AccountProfileService.swift */; };
+		F10000000000000000000003 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* ProfileView.swift */; };
+		F10000000000000000000004 /* ProfileSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000004 /* ProfileSessionTests.swift */; };
+		F10000000000000000000005 /* AccountDeletionCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000005 /* AccountDeletionCoordinator.swift */; };
+		F10000000000000000000006 /* AccountDeletionCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000006 /* AccountDeletionCoordinatorTests.swift */; };
+		F50000000000000000000001 /* ProfilePresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000001 /* ProfilePresenter.swift */; };
+		F50000000000000000000002 /* ProfileInteractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000002 /* ProfileInteractor.swift */; };
+		F50000000000000000000003 /* ProfileScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000003 /* ProfileScene.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		A30000000000000000000001 = {
+		A30000000000000000000001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = F00000000000000000000001 /* Project object */;
 			proxyType = 1;
@@ -25,35 +49,74 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A20000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlueraApp.swift; sourceTree = "<group>"; };
-		A20000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServices.swift; sourceTree = "<group>"; };
-		A20000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServicesTests.swift; sourceTree = "<group>"; };
-		A20000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
-		A20000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Debug.plist; sourceTree = "<group>"; };
-		A20000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Release.plist; sourceTree = "<group>"; };
-		A20000000000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Fluera.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A20000000000000000000008 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FlueraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A05048D030D361CE00572135 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		A05048DC30D363FF00572135 /* AuthSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSession.swift; sourceTree = "<group>"; };
+		A05048DE30D3644000572135 /* FirebaseAuthenticationClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseAuthenticationClient.swift; sourceTree = "<group>"; };
+		A05048E030D364C700572135 /* Fluera.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Fluera.entitlements; sourceTree = "<group>"; };
+		A05048E130D3650700572135 /* AuthSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionTests.swift; sourceTree = "<group>"; };
+		A05048E330D371BD00572135 /* EmailAuthPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAuthPresenter.swift; sourceTree = "<group>"; };
+		A05048E430D371BD00572135 /* EmailAuthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAuthView.swift; sourceTree = "<group>"; };
+		A05048E830D371FF00572135 /* EmailAuthInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAuthInteractor.swift; sourceTree = "<group>"; };
+		A05048EA30D3721B00572135 /* EmailAuthVIPTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAuthVIPTests.swift; sourceTree = "<group>"; };
+		A05048EC30D373FA00572135 /* LoginScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginScene.swift; sourceTree = "<group>"; };
+		A20000000000000000000001 /* FlueraApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlueraApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* AppServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServices.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* AppServicesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppServicesTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000004 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		A20000000000000000000005 /* Debug.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Debug.plist; sourceTree = "<group>"; };
+		A20000000000000000000006 /* Release.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Release.plist; sourceTree = "<group>"; };
+		A20000000000000000000007 /* Fluera.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Fluera.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000008 /* FlueraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FlueraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000009 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		A20000000000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F20000000000000000000001 /* ProfileContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileContracts.swift; sourceTree = "<group>"; };
+		F20000000000000000000002 /* AccountProfileService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountProfileService.swift; sourceTree = "<group>"; };
+		F20000000000000000000003 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		F20000000000000000000004 /* ProfileSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSessionTests.swift; sourceTree = "<group>"; };
+		F20000000000000000000005 /* AccountDeletionCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionCoordinator.swift; sourceTree = "<group>"; };
+		F20000000000000000000006 /* AccountDeletionCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionCoordinatorTests.swift; sourceTree = "<group>"; };
+		F40000000000000000000001 /* ProfilePresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilePresenter.swift; sourceTree = "<group>"; };
+		F40000000000000000000002 /* ProfileInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInteractor.swift; sourceTree = "<group>"; };
+		F40000000000000000000003 /* ProfileScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileScene.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		C10000000000000000000001 = {
+		C10000000000000000000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000004 /* LearningCore */,
-				A10000000000000000000005 /* LearningData */,
+				A05048D930D362AA00572135 /* GoogleSignIn in Frameworks */,
+				A10000000000000000000004 /* LearningCore in Frameworks */,
+				A05048D430D3628E00572135 /* FirebaseAuth in Frameworks */,
+				A05048D630D3628E00572135 /* FirebaseCore in Frameworks */,
+				A10000000000000000000005 /* LearningData in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		C10000000000000000000002 = {
+		C10000000000000000000002 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
-			files = (A10000000000000000000006 /* LearningCore */,);
+			files = (
+				A10000000000000000000006 /* LearningCore in Frameworks */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		A05048E530D371BD00572135 /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				A05048EC30D373FA00572135 /* LoginScene.swift */,
+				A20000000000000000000009 /* LoginView.swift */,
+				A05048E830D371FF00572135 /* EmailAuthInteractor.swift */,
+				A05048E330D371BD00572135 /* EmailAuthPresenter.swift */,
+				A05048E430D371BD00572135 /* EmailAuthView.swift */,
+			);
+			name = Auth;
+			path = Features/Auth;
+			sourceTree = "<group>";
+		};
 		A40000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
@@ -64,22 +127,33 @@
 			);
 			sourceTree = "<group>";
 		};
-		A40000000000000000000002 = {
+		A40000000000000000000002 /* Fluera */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000001 /* FlueraApp.swift */,
-				A20000000000000000000002 /* AppServices.swift */,
+				A05048E530D371BD00572135 /* Auth */,
+				A05048E030D364C700572135 /* Fluera.entitlements */,
+				A05048D030D361CE00572135 /* GoogleService-Info.plist */,
+				A20000000000000000000010 /* Assets.xcassets */,
+				F30000000000000000000001 /* App */,
+				F30000000000000000000002 /* Profile */,
+				F30000000000000000000003 /* Core */,
 			);
 			path = Fluera;
 			sourceTree = "<group>";
 		};
-		A40000000000000000000003 = {
+		A40000000000000000000003 /* FlueraTests */ = {
 			isa = PBXGroup;
-			children = (A20000000000000000000003 /* AppServicesTests.swift */,);
+			children = (
+				A05048EA30D3721B00572135 /* EmailAuthVIPTests.swift */,
+				A20000000000000000000003 /* AppServicesTests.swift */,
+				F20000000000000000000004 /* ProfileSessionTests.swift */,
+				F20000000000000000000006 /* AccountDeletionCoordinatorTests.swift */,
+				A05048E130D3650700572135 /* AuthSessionTests.swift */,
+			);
 			path = FlueraTests;
 			sourceTree = "<group>";
 		};
-		A40000000000000000000004 = {
+		A40000000000000000000004 /* Config */ = {
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000004 /* Base.xcconfig */,
@@ -89,7 +163,7 @@
 			path = Config;
 			sourceTree = "<group>";
 		};
-		A40000000000000000000005 = {
+		A40000000000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000007 /* Fluera.app */,
@@ -98,23 +172,61 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		F30000000000000000000001 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000001 /* FlueraApp.swift */,
+				A20000000000000000000002 /* AppServices.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		F30000000000000000000002 /* Profile */ = {
+			isa = PBXGroup;
+			children = (
+				F20000000000000000000001 /* ProfileContracts.swift */,
+				F40000000000000000000001 /* ProfilePresenter.swift */,
+				F40000000000000000000002 /* ProfileInteractor.swift */,
+				F40000000000000000000003 /* ProfileScene.swift */,
+				F20000000000000000000003 /* ProfileView.swift */,
+			);
+			name = Profile;
+			path = Features/Profile;
+			sourceTree = "<group>";
+		};
+		F30000000000000000000003 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				A05048DC30D363FF00572135 /* AuthSession.swift */,
+				A05048DE30D3644000572135 /* FirebaseAuthenticationClient.swift */,
+				F20000000000000000000002 /* AccountProfileService.swift */,
+				F20000000000000000000005 /* AccountDeletionCoordinator.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
 		D00000000000000000000001 /* Fluera */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = E20000000000000000000002;
+			buildConfigurationList = E20000000000000000000002 /* Build configuration list for PBXNativeTarget "Fluera" */;
 			buildPhases = (
 				C20000000000000000000001 /* Sources */,
 				C10000000000000000000001 /* Frameworks */,
 				C30000000000000000000001 /* Resources */,
 			);
-			buildRules = ();
-			dependencies = ();
+			buildRules = (
+			);
+			dependencies = (
+			);
 			name = Fluera;
 			packageProductDependencies = (
 				B20000000000000000000001 /* LearningCore */,
 				B20000000000000000000002 /* LearningData */,
+				A05048D330D3628E00572135 /* FirebaseAuth */,
+				A05048D530D3628E00572135 /* FirebaseCore */,
+				A05048D830D362AA00572135 /* GoogleSignIn */,
 			);
 			productName = Fluera;
 			productReference = A20000000000000000000007 /* Fluera.app */;
@@ -122,16 +234,21 @@
 		};
 		D00000000000000000000002 /* FlueraTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = E20000000000000000000003;
+			buildConfigurationList = E20000000000000000000003 /* Build configuration list for PBXNativeTarget "FlueraTests" */;
 			buildPhases = (
 				C20000000000000000000002 /* Sources */,
 				C10000000000000000000002 /* Frameworks */,
 				C30000000000000000000002 /* Resources */,
 			);
-			buildRules = ();
-			dependencies = (A50000000000000000000001 /* Fluera */,);
+			buildRules = (
+			);
+			dependencies = (
+				A50000000000000000000001 /* PBXTargetDependency */,
+			);
 			name = FlueraTests;
-			packageProductDependencies = (B20000000000000000000003 /* LearningCore */,);
+			packageProductDependencies = (
+				B20000000000000000000003 /* LearningCore */,
+			);
 			productName = FlueraTests;
 			productReference = A20000000000000000000008 /* FlueraTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -146,17 +263,29 @@
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					D00000000000000000000001 = {CreatedOnToolsVersion = 16.0; };
-					D00000000000000000000002 = {CreatedOnToolsVersion = 16.0; TestTargetID = D00000000000000000000001; };
+					D00000000000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					D00000000000000000000002 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = D00000000000000000000001;
+					};
 				};
 			};
-			buildConfigurationList = E20000000000000000000001;
+			buildConfigurationList = E20000000000000000000001 /* Build configuration list for PBXProject "Fluera" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = "pt-BR";
 			hasScannedForEncodings = 0;
-			knownRegions = ("pt-BR", Base,);
+			knownRegions = (
+				"pt-BR",
+				Base,
+			);
 			mainGroup = A40000000000000000000001;
-			packageReferences = (B10000000000000000000001 /* Learning */,);
+			packageReferences = (
+				B10000000000000000000001 /* XCLocalSwiftPackageReference "Learning" */,
+				A05048D230D3628E00572135 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				A05048D730D362AA00572135 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+			);
 			productRefGroup = A40000000000000000000005 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -168,33 +297,67 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		C30000000000000000000001 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		C30000000000000000000002 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-/* End PBXResourcesBuildPhase section */
-
-/* Begin PBXSourcesBuildPhase section */
-		C20000000000000000000001 = {
-			isa = PBXSourcesBuildPhase;
+		C30000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000001 /* FlueraApp.swift */,
-				A10000000000000000000002 /* AppServices.swift */,
+				A10000000000000000000008 /* Assets.xcassets in Resources */,
+				A05048D130D361CE00572135 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		C20000000000000000000002 = {
+		C30000000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C20000000000000000000001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (A10000000000000000000003 /* AppServicesTests.swift */,);
+			files = (
+				A10000000000000000000001 /* FlueraApp.swift in Sources */,
+				A05048E630D371BD00572135 /* EmailAuthView.swift in Sources */,
+				A05048ED30D373FA00572135 /* LoginScene.swift in Sources */,
+				A05048E730D371BD00572135 /* EmailAuthPresenter.swift in Sources */,
+				A10000000000000000000002 /* AppServices.swift in Sources */,
+				A05048DD30D363FF00572135 /* AuthSession.swift in Sources */,
+				F10000000000000000000001 /* ProfileContracts.swift in Sources */,
+				F50000000000000000000001 /* ProfilePresenter.swift in Sources */,
+				F50000000000000000000002 /* ProfileInteractor.swift in Sources */,
+				F50000000000000000000003 /* ProfileScene.swift in Sources */,
+				F10000000000000000000005 /* AccountDeletionCoordinator.swift in Sources */,
+				F10000000000000000000002 /* AccountProfileService.swift in Sources */,
+				F10000000000000000000003 /* ProfileView.swift in Sources */,
+				A05048E930D371FF00572135 /* EmailAuthInteractor.swift in Sources */,
+				A10000000000000000000007 /* LoginView.swift in Sources */,
+				A05048DF30D3644000572135 /* FirebaseAuthenticationClient.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C20000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000000000000000000004 /* ProfileSessionTests.swift in Sources */,
+				F10000000000000000000006 /* AccountDeletionCoordinatorTests.swift in Sources */,
+				A05048E230D3650700572135 /* AuthSessionTests.swift in Sources */,
+				A05048EB30D3721B00572135 /* EmailAuthVIPTests.swift in Sources */,
+				A10000000000000000000003 /* AppServicesTests.swift in Sources */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		A50000000000000000000001 = {
+		A50000000000000000000001 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = D00000000000000000000001 /* Fluera */;
-			targetProxy = A30000000000000000000001;
+			targetProxy = A30000000000000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -240,13 +403,17 @@
 		E10000000000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Fluera/Fluera.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Debug.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FLUERA_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -256,13 +423,17 @@
 		E10000000000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Fluera/Fluera.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Release.plist;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FLUERA_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -275,7 +446,11 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks",);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FLUERA_ID).tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Fluera.app/Fluera";
@@ -288,7 +463,11 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
-				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@loader_path/Frameworks",);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(FLUERA_ID).tests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Fluera.app/Fluera";
@@ -298,34 +477,92 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		E20000000000000000000001 = {
+		E20000000000000000000001 /* Build configuration list for PBXProject "Fluera" */ = {
 			isa = XCConfigurationList;
-			buildConfigurations = (E10000000000000000000001 /* Debug */, E10000000000000000000002 /* Release */,);
+			buildConfigurations = (
+				E10000000000000000000001 /* Debug */,
+				E10000000000000000000002 /* Release */,
+			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		E20000000000000000000002 = {
+		E20000000000000000000002 /* Build configuration list for PBXNativeTarget "Fluera" */ = {
 			isa = XCConfigurationList;
-			buildConfigurations = (E10000000000000000000003 /* Debug */, E10000000000000000000004 /* Release */,);
+			buildConfigurations = (
+				E10000000000000000000003 /* Debug */,
+				E10000000000000000000004 /* Release */,
+			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		E20000000000000000000003 = {
+		E20000000000000000000003 /* Build configuration list for PBXNativeTarget "FlueraTests" */ = {
 			isa = XCConfigurationList;
-			buildConfigurations = (E10000000000000000000005 /* Debug */, E10000000000000000000006 /* Release */,);
+			buildConfigurations = (
+				E10000000000000000000005 /* Debug */,
+				E10000000000000000000006 /* Release */,
+			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		B10000000000000000000001 /* Learning */ = {isa = XCLocalSwiftPackageReference; relativePath = Learning; };
+		B10000000000000000000001 /* XCLocalSwiftPackageReference "Learning" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Learning;
+		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A05048D230D3628E00572135 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.3.0;
+			};
+		};
+		A05048D730D362AA00572135 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 10.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
-		B20000000000000000000001 /* LearningCore */ = {isa = XCSwiftPackageProductDependency; package = B10000000000000000000001 /* Learning */; productName = LearningCore; };
-		B20000000000000000000002 /* LearningData */ = {isa = XCSwiftPackageProductDependency; package = B10000000000000000000001 /* Learning */; productName = LearningData; };
-		B20000000000000000000003 /* LearningCore */ = {isa = XCSwiftPackageProductDependency; package = B10000000000000000000001 /* Learning */; productName = LearningCore; };
+		A05048D330D3628E00572135 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A05048D230D3628E00572135 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		A05048D530D3628E00572135 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A05048D230D3628E00572135 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		A05048D830D362AA00572135 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A05048D730D362AA00572135 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+		B20000000000000000000001 /* LearningCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000001 /* XCLocalSwiftPackageReference "Learning" */;
+			productName = LearningCore;
+		};
+		B20000000000000000000002 /* LearningData */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000001 /* XCLocalSwiftPackageReference "Learning" */;
+			productName = LearningData;
+		};
+		B20000000000000000000003 /* LearningCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000001 /* XCLocalSwiftPackageReference "Learning" */;
+			productName = LearningCore;
+		};
 /* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = F00000000000000000000001 /* Project object */;

@@ -1,6 +1,8 @@
 # Fluera no Mac · iOS e testes
 
-**Antes de abrir o projeto, identifique a cópia.** O iOS reorganizado e configurado para acessar o Railway existe apenas localmente. O commit `b046e26` de `master` publicou o backend e a migração 002. Um clone dessa revisão não recupera as mudanças locais do app. Consulte [Continuação](CONTINUACAO.md) para o estado da entrega.
+**Antes de abrir o projeto, identifique a revisão.** Esta revisão inclui o iOS reorganizado e configurado para acessar o Railway; arquivos locais e credenciais não são versionados. Consulte [Continuação](CONTINUACAO.md) para o estado e as validações pendentes.
+
+O projeto referencia `ios/Fluera/GoogleService-Info.plist`, que é ignorado pelo Git e deve ser fornecido localmente para a configuração Firebase. A verificação estrutural exige o arquivo: na cópia isolada, ele estava ausente; na cópia original, o script falhou em `fontes do target Fluera`. Essa verificação ainda precisa ser revisada para a organização atual.
 
 Na rodada mais recente, os **9 testes do pacote Swift passaram**. A execução de **`xcodebuild test` foi interrompida**. Ainda falta concluir a suíte do app e validar autenticação real e CRUD de ponta a ponta. Os resultados da [etapa 02](ESTADO-DA-FUNDACAO.md) referem-se a outra revisão.
 

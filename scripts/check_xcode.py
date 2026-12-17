@@ -35,6 +35,8 @@ def check():
                 collect(child, directory / item.get("path", ""))
         elif item["sourceTree"] == "<group>":
             file = directory / item["path"]
+            if item.get("lastKnownFileType") == "folder.assetcatalog":
+                file = file / "Contents.json"
             require(file.is_file(), f"arquivo ausente em {file}")
 
     collect(root["mainGroup"], IOS)
@@ -47,16 +49,30 @@ def check():
         registered = {objects[objects[f]["fileRef"]]["path"] for f in files}
         actual = {f.name for f in (IOS / name).glob("*.swift")}
         require(registered == actual and actual, f"fontes do target {name}")
+        resources = next(p["files"] for p in phases if p["isa"] == "PBXResourcesBuildPhase")
+        references = [objects[objects[f]["fileRef"]] for f in resources]
+        catalogs = {ref["path"] for ref in references if ref.get("lastKnownFileType") == "folder.assetcatalog"}
+        require(catalogs == {f.name for f in (IOS / name).glob("*.xcassets")}, f"catálogos de {name}")
         frameworks = next(p["files"] for p in phases if p["isa"] == "PBXFrameworksBuildPhase")
         linked = {objects[f]["productRef"] for f in frameworks}
         require(linked == set(target["packageProductDependencies"]), f"produtos de {name}")
 
-    package = IOS / objects[root["packageReferences"][0]]["relativePath"]
-    manifest = (package / "Package.swift").read_text(encoding="utf-8")
+    # O manifesto de Learning descreve apenas os produtos do pacote local.
+    local_products = set()
     for key in targets["Fluera"]["packageProductDependencies"]:
-        name = objects[key]["productName"]
+        product = objects[key]
+        name = product["productName"]
+        require(product["package"] in root["packageReferences"], f"pacote não registrado para {name}")
+        reference = objects[product["package"]]
+        if reference["isa"] == "XCRemoteSwiftPackageReference":
+            require(reference.get("repositoryURL") and reference.get("requirement"), f"pacote remoto de {name}")
+            continue
+        package = IOS / reference["relativePath"]
+        manifest = (package / "Package.swift").read_text(encoding="utf-8")
         require(f'.library(name: "{name}"' in manifest, f"produto {name} ausente")
         require(any((package / "Sources" / name).glob("*.swift")), f"fontes em {name}")
+        local_products.add(name)
+    require({"LearningCore", "LearningData"} <= local_products, "produtos locais de Learning")
 
     configs = objects[targets["Fluera"]["buildConfigurationList"]]["buildConfigurations"]
     for key in configs:

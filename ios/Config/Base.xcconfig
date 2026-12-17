@@ -5,8 +5,8 @@ FLUERA_ENTITLEMENTS =
 
 // O xcconfig interpreta duas barras consecutivas como comentário.
 FLUERA_SLASH = /
-FLUERA_DEBUG_API = http:$(FLUERA_SLASH)$(FLUERA_SLASH)localhost:8080
-FLUERA_RELEASE_API =
+FLUERA_DEBUG_API = https:$(FLUERA_SLASH)$(FLUERA_SLASH)angelic-dedication-production-e12643cd.up.railway.app
+FLUERA_RELEASE_API = $(FLUERA_DEBUG_API)
 
 // Arquivo pessoal opcional. Veja docs/XCODE.md.
 #include? "Local.xcconfig"

@@ -141,7 +141,7 @@ actor APIClient {
     }
 
     func request(
-        _ path: String, token: String? = nil, body: Data? = nil, etag: String? = nil,
+        _ path: String, token: String? = nil, body: Data? = nil, etag: String? = nil, method: String? = nil,
         acceptedStatuses: Set<Int> = []
     ) async throws -> HTTPReply {
         try Task.checkCancellation()
@@ -150,7 +150,7 @@ actor APIClient {
         let activeTransport = transport ?? SessionTransport()
         transport = activeTransport
         var request = URLRequest(url: baseURL.appendingPathComponent(path))
-        request.httpMethod = body == nil ? "GET" : "POST"
+        request.httpMethod = method ?? (body == nil ? "GET" : "POST")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
@@ -159,7 +159,7 @@ actor APIClient {
             request.httpBody = body
         }
         // Não repetir automaticamente operações sem garantia de idempotência.
-        let retryLimit = body == nil ? 3 : 0
+        let retryLimit = request.httpMethod == "GET" ? 3 : 0
         for retry in 0...retryLimit {
             try Task.checkCancellation()
             var delay = 0.4 * pow(2.0, Double(retry)) * Double.random(in: 0.8...1.2)

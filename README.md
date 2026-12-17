@@ -2,7 +2,7 @@
 
 Aplicativo iOS em Swift 6 com API Clojure/JVM e PostgreSQL. O backend de contas e a migração `002_accounts.sql` foram publicados em `master` no commit `b046e26`. O Railway está ativo e a [migração 002 foi aplicada](docs/BANCO.md#versão-2-confirmada-no-railway) no banco. A autenticação real e o CRUD de ponta a ponta ainda não foram validados.
 
-**Comece por [Continuação](docs/CONTINUACAO.md).** A reorganização do iOS e a configuração do cliente para o Railway existem apenas localmente. Essas alterações não acompanham o clone de `b046e26`.
+**Comece por [Continuação](docs/CONTINUACAO.md).** Esta revisão inclui a reorganização do iOS e a configuração do cliente para o Railway. Credenciais e arquivos locais permanecem fora do repositório.
 
 ## Obter a versão publicada
 

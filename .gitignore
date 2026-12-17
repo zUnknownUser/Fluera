@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 **/Local.xcconfig
+ios/Fluera/GoogleService-Info.plist
 *.p12
 *.mobileprovision
 
