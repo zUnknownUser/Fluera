@@ -4,6 +4,8 @@ struct ProfileView: View {
     @ObservedObject var model: ProfilePresenter
     let interactor: ProfileInteractor
     let onSignOut: () -> Void
+    @EnvironmentObject private var session: AuthSession
+    @State private var showPasswordChange = false
     @State private var panel: ProfilePanel?
     @State private var confirmedDeletion: DeletionTarget?
     @State private var icon = FlueraIcon(alternateName: UIApplication.shared.alternateIconName)
@@ -37,6 +39,7 @@ struct ProfileView: View {
                         .foregroundStyle(.red)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                AccountAccessCard(account: session.account) { showPasswordChange = true }
                 AppearanceSettings(panel: $panel, icon: icon)
                 accountCard
             }
@@ -53,6 +56,7 @@ struct ProfileView: View {
         .sheet(item: $panel, onDismiss: finishPanel) { presented in
             ProfileSheet(panel: presented, icon: icon) { confirmedDeletion = $0 }
         }
+        .sheet(isPresented: $showPasswordChange) { PasswordChangeView(security: session) }
         .onChange(of: panel) { _, _ in nameFocused = false }
     }
 
@@ -225,5 +229,154 @@ struct ProfileView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         .contentShape(Rectangle())
+    }
+}
+
+private struct AccountAccessCard: View {
+    let account: AccountIdentity?
+    let onChangePassword: () -> Void
+    private let blue = Color(red: 0.02, green: 0.25, blue: 0.65)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Seus dados de acesso").font(.title3.bold())
+                Text("Informações usadas para entrar no Fluera.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            if let account {
+                detail("E-mail", value: account.email ?? "Não informado pelo provedor", icon: "envelope")
+                if account.email != nil {
+                    Text(account.emailVerified ? "E-mail verificado" : "E-mail ainda não verificado")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Divider()
+                detail("Forma de acesso", value: account.providerDescription, icon: "person.badge.key")
+                Divider()
+                if account.hasPassword && account.email != nil {
+                    Button(action: onChangePassword) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "lock.fill").foregroundStyle(blue).frame(width: 30)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Senha").font(.subheadline.weight(.semibold))
+                                Text("Trocar senha").font(.subheadline).foregroundStyle(blue)
+                            }
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(blue)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Abre a alteração de senha")
+                } else {
+                    detail("Senha", value: account.hasPassword ? "Indisponível no momento" : "Gerenciada pelo provedor de acesso", icon: "lock")
+                }
+            } else {
+                Text("Dados de acesso indisponíveis no momento.").font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+    }
+
+    private func detail(_ title: String, value: String, icon: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon).foregroundStyle(blue).frame(width: 30)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(value).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct PasswordChangeView: View {
+    @StateObject private var scene: PasswordChangeScene
+    init(security: any AccountSecurityClient) {
+        _scene = StateObject(wrappedValue: PasswordChangeScene(security: security))
+    }
+    var body: some View {
+        PasswordChangeForm(model: scene.presenter, interactor: scene.interactor)
+    }
+}
+
+private struct PasswordChangeForm: View {
+    @ObservedObject var model: PasswordChangePresenter
+    let interactor: PasswordChangeInteractor
+    @Environment(\.dismiss) private var dismiss
+    private let blue = Color(red: 0.02, green: 0.25, blue: 0.65)
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if model.succeeded {
+                        Label("Senha alterada", systemImage: "checkmark.circle.fill")
+                            .font(.title3.bold()).foregroundStyle(blue)
+                        Text("Sua senha de acesso foi atualizada.").font(.subheadline)
+                        Button("Concluir") { dismiss() }.font(.headline)
+                    } else {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Proteja seu acesso").font(.title2.bold())
+                            Text("Confirme sua senha atual e escolha uma nova.")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        field("Senha atual", text: $model.current, contentType: .password)
+                        field("Nova senha", text: $model.new, contentType: .newPassword)
+                        field("Confirmar nova senha", text: $model.confirmation, contentType: .newPassword)
+                        Text("Use pelo menos 6 caracteres.").font(.caption).foregroundStyle(.secondary)
+                        if let error = model.errorMessage {
+                            Label(error, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(.red)
+                        }
+                        Button {
+                            Task { await interactor.submit(model.request) }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if model.busy { ProgressView().tint(.white) }
+                                Text(model.busy ? "Aguarde..." : "Salvar nova senha").font(.headline)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .foregroundStyle(.white)
+                            .background(blue.opacity(model.busy ? 0.6 : 1), in: RoundedRectangle(cornerRadius: 14))
+                        }
+                        .disabled(model.busy)
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: 620, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color(uiColor: .systemGroupedBackground))
+            .navigationTitle("Trocar senha")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(model.succeeded ? "Fechar" : "Cancelar") { dismiss() }.disabled(model.busy)
+                }
+            }
+        }
+        .interactiveDismissDisabled(model.busy)
+        .onDisappear { model.clearSecrets() }
+        .onChange(of: model.current) { _, _ in model.errorMessage = nil }
+        .onChange(of: model.new) { _, _ in model.errorMessage = nil }
+        .onChange(of: model.confirmation) { _, _ in model.errorMessage = nil }
+    }
+
+    private func field(_ title: String, text: Binding<String>, contentType: UITextContentType) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.subheadline.weight(.semibold)).accessibilityHidden(true)
+            SecureField(title, text: text)
+                .textContentType(contentType)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .disabled(model.busy)
+                .padding(14)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+        }
     }
 }

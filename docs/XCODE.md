@@ -70,6 +70,12 @@ Para verificar a interface com uma conta de teste autorizada, siga as [verifica�
 
 Na exclusão, confira separadamente a remoção do perfil, a revogação da autorização da Apple quando aplicável e a remoção da identidade Firebase. Uma falha entre essas operações pode exigir retomada.
 
+### Dados de acesso e troca de senha
+
+Em **Meu perfil → Seus dados de acesso**, confira o e-mail, o estado de verificação e os provedores vinculados à sessão Firebase. **Trocar senha** aparece quando há e-mail e o provedor de senha está vinculado. Para acessos exclusivos por Apple ou Google, a senha é gerenciada pelo provedor.
+
+Com uma conta de teste autorizada, confirme que uma senha atual incorreta impede a alteração. Depois de uma troca bem-sucedida, saia e entre novamente com a nova senha. Os testes automáticos de `PasswordChangeTests` usam um serviço simulado.
+
 ### Aparência e confirmações
 
 As preferências de aparência pertencem à instalação do app. O perfil no servidor continua guardando apenas o nome.

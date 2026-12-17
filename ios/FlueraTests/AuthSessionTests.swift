@@ -84,3 +84,69 @@ final class AuthSessionTests: XCTestCase {
     }
 
 }
+
+@MainActor
+private final class FakePasswordSecurity: AccountSecurityClient {
+    var account: AccountIdentity? = .init(email: "test@example.com", emailVerified: true, providers: ["password"])
+    var failure: AccountSecurityError?
+    var calls = 0
+    var receivedCurrent = ""
+    var receivedNew = ""
+    func changePassword(current: String, new: String) async throws {
+        calls += 1
+        receivedCurrent = current
+        receivedNew = new
+        if let failure { throw failure }
+    }
+}
+
+final class PasswordChangeTests: XCTestCase {
+    @MainActor
+    func testValidationAndFederatedAccessNeverCallService() async {
+        let security = FakePasswordSecurity()
+        let presenter = PasswordChangePresenter()
+        let interactor = PasswordChangeInteractor(security: security, presenter: presenter)
+        let invalid = [
+            PasswordChangeRequest(current: "", new: "abcdef", confirmation: "abcdef"),
+            PasswordChangeRequest(current: "old", new: "short", confirmation: "short"),
+            PasswordChangeRequest(current: "old", new: "abcdef", confirmation: "other"),
+            PasswordChangeRequest(current: "abcdef", new: "abcdef", confirmation: "abcdef")
+        ]
+        for request in invalid {
+            await interactor.submit(request)
+            XCTAssertNotNil(presenter.errorMessage)
+            XCTAssertEqual(security.calls, 0)
+            XCTAssertFalse(presenter.busy)
+        }
+        security.account = .init(email: "test@example.com", emailVerified: true, providers: ["google.com"])
+        await interactor.submit(.init(current: "old", new: "abcdef", confirmation: "abcdef"))
+        XCTAssertEqual(security.calls, 0)
+        XCTAssertNotNil(presenter.errorMessage)
+    }
+
+    @MainActor
+    func testSuccessClearsSecretsAndFailureIsReported() async {
+        let security = FakePasswordSecurity()
+        let presenter = PasswordChangePresenter()
+        let interactor = PasswordChangeInteractor(security: security, presenter: presenter)
+        presenter.current = "oldpass"
+        presenter.new = "newpass"
+        presenter.confirmation = "newpass"
+        security.failure = .invalidCredentials
+        await interactor.submit(presenter.request)
+        XCTAssertFalse(presenter.succeeded)
+        XCTAssertFalse(presenter.busy)
+        XCTAssertNotNil(presenter.errorMessage)
+        security.failure = nil
+        await interactor.submit(presenter.request)
+        XCTAssertEqual(security.calls, 2)
+        XCTAssertEqual(security.receivedCurrent, "oldpass")
+        XCTAssertEqual(security.receivedNew, "newpass")
+        XCTAssertTrue(presenter.succeeded)
+        XCTAssertNil(presenter.errorMessage)
+        XCTAssertEqual(presenter.current, "")
+        XCTAssertEqual(presenter.new, "")
+        XCTAssertEqual(presenter.confirmation, "")
+        XCTAssertFalse(presenter.busy)
+    }
+}

@@ -26,6 +26,13 @@ final class AuthSession: ObservableObject {
         signedIn = client.isAuthenticated
     }
     
+    var account: AccountIdentity? { (client as? any AccountSecurityClient)?.account }
+
+    func changePassword(current: String, new: String) async throws {
+        guard let security = client as? any AccountSecurityClient else { throw AccountSecurityError.unavailable }
+        try await security.changePassword(current: current, new: new)
+    }
+
     func start() {
         guard !observing else { return }
         observing = true
@@ -57,3 +64,33 @@ final class AuthSession: ObservableObject {
         catch { errorMessage = "Não foi possível concluir. Tente novamente." }
     }
 }
+
+struct AccountIdentity: Equatable {
+    let email: String?
+    let emailVerified: Bool
+    let providers: [String]
+    var hasPassword: Bool { providers.contains("password") }
+    var providerDescription: String {
+        let names = providers.map { provider in
+            switch provider {
+            case "password": return "E-mail e senha"
+            case "google.com": return "Google"
+            case "apple.com": return "Apple"
+            default: return "Outro provedor"
+            }
+        }
+        return names.isEmpty ? "Não disponível" : names.joined(separator: " ")
+    }
+}
+
+enum AccountSecurityError: Error {
+    case unavailable, invalidCredentials, weakPassword, network, rateLimited, failed
+}
+
+@MainActor
+protocol AccountSecurityClient: AnyObject {
+    var account: AccountIdentity? { get }
+    func changePassword(current: String, new: String) async throws
+}
+
+extension AuthSession: AccountSecurityClient {}

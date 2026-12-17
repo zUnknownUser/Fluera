@@ -25,6 +25,10 @@ Em uma rodada anterior da Home, passaram 9 testes do pacote `Learning` e 19 test
 
 ## Conta e identidade
 
+Na entrega de 17/12/2026, sobre `a16934d` de `master`, o Perfil passou a exibir os dados da conta Firebase e a permitir a [troca de senha](XCODE.md#dados-de-acesso-e-troca-de-senha) para acessos por e-mail e senha. A alteração exige reautenticação com a senha atual. A validação com uma conta de teste real continua pendente.
+
+No macOS 27.2.1 com Xcode 27.0, os 25 testes selecionados pelo scheme `Fluera` passaram no iPhone 16 simulado com iOS 27.0, sem falhas ou testes ignorados. Os dois novos testes de troca de senha usaram um serviço simulado. O scheme exclui `ServiceIntegrationTests`.
+
 A [API](../api/README.md) implementa GET, POST, PUT e DELETE em `/v1/account`. O perfil pertence ao UID do token Firebase verificado. O DELETE remove somente o perfil no PostgreSQL.
 
 O iOS integra sessão Firebase, entrada com Apple e Google e acesso ao perfil. A exclusão completa envolve reautenticação, remoção do perfil, revogação da autorização da Apple quando aplicável e exclusão da identidade Firebase. Essas ações não formam uma única transação. Uma falha intermediária pode deixar o perfil e a identidade em estados diferentes.

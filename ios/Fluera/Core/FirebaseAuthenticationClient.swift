@@ -229,3 +229,47 @@ final class FirebaseIdentityDeletion: AccountIdentityDeleting {
         GIDSignIn.sharedInstance.signOut()
     }
 }
+
+extension FirebaseAuthenticationClient: AccountSecurityClient {
+    var account: AccountIdentity? {
+        guard let user = Auth.auth().currentUser else { return nil }
+        return AccountIdentity(email: user.email, emailVerified: user.isEmailVerified,
+                               providers: user.providerData.map(\.providerID))
+    }
+
+    func changePassword(current: String, new: String) async throws {
+        guard let user = Auth.auth().currentUser, let email = user.email,
+              user.providerData.contains(where: { $0.providerID == "password" }) else {
+            throw AccountSecurityError.unavailable
+        }
+        do {
+            let credential = EmailAuthProvider.credential(withEmail: email, password: current)
+            let uid = user.uid
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                user.reauthenticate(with: credential) { _, error in
+                    if let error { continuation.resume(throwing: error) }
+                    else { continuation.resume() }
+                }
+            }
+            guard Auth.auth().currentUser?.uid == uid else { throw AccountSecurityError.unavailable }
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                user.updatePassword(to: new) { error in
+                    if let error { continuation.resume(throwing: error) }
+                    else { continuation.resume() }
+                }
+            }
+        } catch let error as AccountSecurityError {
+            throw error
+        } catch {
+            let nsError = error as NSError
+            guard nsError.domain == AuthErrorDomain else { throw AccountSecurityError.failed }
+            switch AuthErrorCode(rawValue: nsError.code) {
+            case .wrongPassword, .invalidCredential: throw AccountSecurityError.invalidCredentials
+            case .weakPassword: throw AccountSecurityError.weakPassword
+            case .networkError: throw AccountSecurityError.network
+            case .tooManyRequests: throw AccountSecurityError.rateLimited
+            default: throw AccountSecurityError.failed
+            }
+        }
+    }
+}

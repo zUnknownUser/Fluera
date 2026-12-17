@@ -42,6 +42,7 @@ private struct FlueraRoot: View {
                 let profile = profileService
                 let deletion: (any AccountDeleting)? = profile.map { AccountDeletionCoordinator(profile: $0, identity: FirebaseIdentityDeletion()) }
                 HomeView(service: profile, accountDeletion: deletion) { Task { await session.signOut() } }
+                    .environmentObject(session)
             } else {
                 LoginSceneView(session: session)
             }
