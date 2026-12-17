@@ -1,0 +1,14 @@
+# Compatibilidade com serviços legados até 01/01/2027.
+# Para serviços novos, siga docs/RAILWAY.md e configure os mesmos valores no painel.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+preDeployCommand = ["java clojure.main -m app.migrate"]
+preDeployTimeoutSeconds = 180
+healthcheckPath = "/ready"
+healthcheckTimeout = 180
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+drainingSeconds = 20

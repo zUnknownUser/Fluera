@@ -1,0 +1,109 @@
+x-postgres: &postgres
+  image: postgres:16.16-alpine
+  healthcheck:
+    test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+    interval: 3s
+    timeout: 3s
+    retries: 20
+
+x-database: &database
+  DB_URL: jdbc:postgresql://db:5432/tutor
+  DB_USER: tutor
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+  DB_POOL_MAX: ${DB_POOL_MAX:-5}
+  DB_POOL_MIN: ${DB_POOL_MIN:-0}
+  DB_ACQUIRE_TIMEOUT_MS: ${DB_ACQUIRE_TIMEOUT_MS:-1500}
+  DB_QUERY_TIMEOUT_SECONDS: ${DB_QUERY_TIMEOUT_SECONDS:-2}
+  DB_CONNECT_TIMEOUT_SECONDS: ${DB_CONNECT_TIMEOUT_SECONDS:-3}
+  DB_SOCKET_TIMEOUT_SECONDS: ${DB_SOCKET_TIMEOUT_SECONDS:-10}
+
+x-runtime: &runtime
+  build:
+    context: ./api
+    target: runtime
+  init: true
+  mem_limit: 768m
+  stop_grace_period: 20s
+
+x-tests: &tests
+  profiles: [test]
+  build:
+    context: ./api
+    target: tests
+  init: true
+  networks: [isolated]
+
+services:
+  db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: tutor
+      POSTGRES_USER: tutor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - progress:/var/lib/postgresql/data
+
+  migrate:
+    <<: *runtime
+    command: ["java", "clojure.main", "-m", "app.migrate"]
+    environment: *database
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *runtime
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      API_HOST: 0.0.0.0
+      PORT: 8080
+      HTTP_IDLE_TIMEOUT_MS: ${HTTP_IDLE_TIMEOUT_MS:-10000}
+      HTTP_STOP_TIMEOUT_MS: ${HTTP_STOP_TIMEOUT_MS:-8000}
+      HTTP_MAX_BODY_BYTES: ${HTTP_MAX_BODY_BYTES:-16384}
+      HTTP_MAX_THREADS: ${HTTP_MAX_THREADS:-32}
+      SLOW_DB_MS: ${SLOW_DB_MS:-200}
+      METRICS_WINDOW: ${METRICS_WINDOW:-1024}
+      METRICS_LOG_EVERY: ${METRICS_LOG_EVERY:-100}
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "http://127.0.0.1:8080/ready"]
+      interval: 10s
+      timeout: 6s
+      start_period: 45s
+      retries: 12
+
+  db-test:
+    <<: *postgres
+    profiles: [test]
+    environment:
+      POSTGRES_DB: tutor_test
+      POSTGRES_USER: tutor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+    networks: [isolated]
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  unit:
+    <<: *tests
+
+  integration:
+    <<: *tests
+    command: ["java", "clojure.main", "-m", "app.runner", "integration"]
+    environment:
+      TEST_DATABASE_URL: postgresql://tutor:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@db-test:5432/tutor_test
+    depends_on:
+      db-test:
+        condition: service_healthy
+
+volumes:
+  progress:
+
+networks:
+  isolated:
+    internal: true

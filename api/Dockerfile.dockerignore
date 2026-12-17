@@ -1,0 +1,12 @@
+**
+!deps.edn
+!src/
+!src/**
+!resources/
+!resources/**
+!test/
+!test/**
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
