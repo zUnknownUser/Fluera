@@ -1,0 +1,12 @@
+// Configuração compartilhada pelos targets. Entitlements permanecem desativados.
+FLUERA_ID = br.com.fluera.app
+FLUERA_GROUP =
+FLUERA_ENTITLEMENTS =
+
+// O xcconfig interpreta duas barras consecutivas como comentário.
+FLUERA_SLASH = /
+FLUERA_DEBUG_API = http:$(FLUERA_SLASH)$(FLUERA_SLASH)localhost:8080
+FLUERA_RELEASE_API =
+
+// Arquivo pessoal opcional. Veja docs/XCODE.md.
+#include? "Local.xcconfig"
