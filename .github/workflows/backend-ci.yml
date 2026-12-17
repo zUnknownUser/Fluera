@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 30
     env: {POSTGRES_PASSWORD: ci-only-ephemeral}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Unit tests
         run: docker compose --profile test run --rm --build unit
       - name: Integration tests
