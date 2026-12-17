@@ -8,7 +8,7 @@
            [java.util HexFormat]))
 
 ;; Lista explícita, sem varrer o disco. Funciona também com recursos no classpath.
-(def manifest ["001_schema_migrations.sql"])
+(def manifest ["001_schema_migrations.sql" "002_accounts.sql"])
 
 (defn- checksum [^String sql]
   (.formatHex (HexFormat/of)

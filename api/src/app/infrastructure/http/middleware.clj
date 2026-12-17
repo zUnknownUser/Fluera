@@ -1,5 +1,6 @@
 (ns app.infrastructure.http.middleware
   (:require [app.infrastructure.http.contract :as contract]
+            [app.infrastructure.http.account :as account]
             [app.infrastructure.observability.latency :as latency]
             [jsonista.core :as json])
   (:import [java.io InputStream]
@@ -22,13 +23,18 @@
 
 (defn wrap-input [handler limit]
   (fn [request]
-    (if-let [error (body-error request limit)]
-      (contract/failure request error)
-      (cond
-        (not (contains? contract/validators (:uri request))) (contract/failure request 404)
-        (not= :get (:request-method request)) (contract/failure request 405)
-        (not (contract/valid-request? request)) (contract/failure request 400)
-        :else (handler request)))))
+    (if (= "/v1/account" (:uri request))
+      (let [prepared (account/prepare request limit body-error)]
+        (if-let [error (:error prepared)]
+          (contract/failure request error)
+          (handler (:request prepared))))
+      (if-let [error (body-error request limit)]
+        (contract/failure request error)
+        (cond
+          (not (contains? contract/validators (:uri request))) (contract/failure request 404)
+          (not= :get (:request-method request)) (contract/failure request 405)
+          (not (contract/valid-request? request)) (contract/failure request 400)
+          :else (handler request))))))
 
 (defn- encode [request {:keys [status body] :as response}]
   (when-not (contract/valid-response? request response)
@@ -37,7 +43,7 @@
    :headers (cond-> {"Content-Type" "application/json; charset=utf-8"
                      "Cache-Control" "no-store"
                      "X-Request-Id" (:request-id request)}
-              (= status 405) (assoc "Allow" "GET"))
+              (= status 405) (assoc "Allow" (if (= "/v1/account" (:uri request)) "GET, POST, PUT, DELETE" "GET")))
    :body (json/write-value-as-string body)})
 
 (defn wrap-output [handler emit!]

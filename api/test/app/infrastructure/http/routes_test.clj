@@ -1,6 +1,7 @@
 (ns app.infrastructure.http.routes-test
   (:require [app.config.environment :as env]
             [app.infrastructure.http.contract :as contract]
+            [app.infrastructure.database.accounts :as accounts]
             [app.infrastructure.http.middleware :as middleware]
             [app.infrastructure.http.routes :as routes]
             [clojure.java.io :as io]
@@ -25,7 +26,7 @@
   (let [handler (routes/handler (deps (atom [])))
         spec (json/read-value (io/resource "openapi.json"))]
     (is (= (set (keys contract/validators)) (set (keys (get spec "paths")))))
-    (doseq [[path operations] (get spec "paths")]
+    (doseq [[path operations] (dissoc (get spec "paths") "/v1/account")]
       (let [response (handler (get-request path))]
         (is (= ["get"] (keys operations)))
         (is (= 200 (:status response)))
@@ -98,3 +99,44 @@
     (is (= 5.0 (:processingMs request)))
     (is (= 15.0 (:durationMs request)))
     (is (zero? (get-in request [:pool :waiting])))))
+
+(defn- account-request [method token payload]
+  {:uri "/v1/account" :request-method method
+   :headers (cond-> {"x-request-id" "abc-123"}
+              token (assoc "authorization" (str "Bearer " token))
+              payload (assoc "content-type" "application/json"))
+   :body (when payload (ByteArrayInputStream. (.getBytes ^String payload "UTF-8")))})
+
+(deftest account-crud-and-boundaries
+  (let [rows (atom {})
+        logs (atom [])
+        verify (fn [token]
+                 (case token
+                   "good" "user-123"
+                   "other" "user-456"
+                   "down" (throw (Exception. "unavailable"))
+                   (throw (ex-info "invalid" {:reason :unauthenticated}))))
+        handler (routes/handler (assoc (deps logs) :data-source :test :verify-uid verify
+                                      :options (assoc (:options (deps logs)) :max-body 1024)))
+        req #(handler (account-request %1 %2 %3))
+        row (fn [uid name] {:firebase_uid uid :display_name name})]
+    (with-redefs [accounts/find-by-uid (fn [_ uid] (get @rows uid))
+                  accounts/create! (fn [_ uid name] (swap! rows #(if (contains? % uid) % (assoc % uid (row uid name)))) (get @rows uid))
+                  accounts/update! (fn [_ uid name] (when (contains? @rows uid) (swap! rows assoc uid (row uid name)) (get @rows uid)))
+                  accounts/delete! (fn [_ uid] (let [old (get @rows uid)] (swap! rows dissoc uid) old))]
+      (is (= 401 (:status (req :get nil nil))))
+      (is (= 401 (:status (req :get "bad" nil))))
+      (is (= 503 (:status (req :get "down" nil))))
+      (is (= 400 (:status (req :post "good" "{broken"))))
+      (is (= 400 (:status (req :post "good" "{\"displayName\":\"Ana\",\"uid\":\"other\"}"))))
+      (is (= 413 (:status (req :post "good" (apply str (repeat 1025 "x"))))))
+      (is (= 405 (:status (req :patch "good" nil))))
+      (is (= 200 (:status (req :post "good" "{\"displayName\":\"Ana\"}"))))
+      (is (= {"firebaseUid" "user-123" "displayName" "Ana"} (body (req :get "good" nil))))
+      (is (= "Ana" (get (body (req :post "good" "{\"displayName\":\"Ignored\"}")) "displayName")))
+      (is (= 404 (:status (req :get "other" nil))))
+      (is (= "Bia" (get (body (req :put "good" "{\"displayName\":\"Bia\"}")) "displayName")))
+      (is (= 404 (:status (req :delete "other" nil))))
+      (is (= 200 (:status (req :delete "good" nil))))
+      (is (= 404 (:status (req :get "good" nil))))
+      (is (not (clojure.string/includes? (pr-str @logs) "Bearer good"))))))

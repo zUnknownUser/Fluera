@@ -1,6 +1,7 @@
 (ns app.system
   (:require [app.config.environment :as environment]
             [app.infrastructure.database.pool :as pool]
+            [app.infrastructure.firebase :as firebase]
             [app.infrastructure.http.routes :as routes]
             [app.infrastructure.observability.events :as events]
             [integrant.core :as ig]
@@ -10,14 +11,19 @@
 (defn config [env]
   (let [http (environment/http env)]
     {::pool (pool/settings env)
-     ::handler {:pool (ig/ref ::pool) :options http :emit! events/log!}
+     ::auth {:project-id (get env "FIREBASE_PROJECT_ID")}
+     ::handler {:pool (ig/ref ::pool) :auth (ig/ref ::auth) :options http :emit! events/log!}
      ::server {:handler (ig/ref ::handler) :options http}}))
 
 (defmethod ig/init-key ::pool [_ options] (pool/open! options))
 (defmethod ig/halt-key! ::pool [_ pool] (pool/close! pool))
 
-(defmethod ig/init-key ::handler [_ {:keys [pool options emit!]}]
-  (routes/handler {:probe! #(pool/probe pool)
+(defmethod ig/init-key ::auth [_ {:keys [project-id]}] (firebase/service project-id))
+(defmethod ig/halt-key! ::auth [_ service] ((:close! service)))
+
+(defmethod ig/init-key ::handler [_ {:keys [pool auth options emit!]}]
+  (routes/handler {:data-source pool :verify-uid (:verify-uid auth)
+                   :probe! #(pool/probe pool)
                    :pool-stats #(pool/stats pool)
                    :emit! emit!
                    :options options}))

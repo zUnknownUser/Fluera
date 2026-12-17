@@ -1,5 +1,9 @@
 (ns app.infrastructure.database.integration-test
-  (:require [app.infrastructure.database.migrations :as migrations]
+  (:require [app.config.environment :as env]
+            [app.infrastructure.http.routes :as routes]
+            [jsonista.core :as json]
+            [app.infrastructure.database.migrations :as migrations]
+            [app.infrastructure.database.accounts :as accounts]
             [app.infrastructure.database.pool :as pool]
             [clojure.string :as str]
             [clojure.test :refer [deftest is]]
@@ -44,11 +48,11 @@
 (deftest technical-migration-and-checksum
   (with-schema
     (fn [_ conn _]
-      (is (= {:version 1 :applied 1} (migrations/migrate! conn)))
-      (is (= {:version 1 :applied 0} (migrations/migrate! conn)))
-      (is (= [{:tablename "schema_migrations"}]
+      (is (= {:version 2 :applied 2} (migrations/migrate! conn)))
+      (is (= {:version 2 :applied 0} (migrations/migrate! conn)))
+      (is (= [{:tablename "accounts"} {:tablename "schema_migrations"}]
              (jdbc/execute! conn ["SELECT tablename FROM pg_catalog.pg_tables
-                                   WHERE schemaname = current_schema()"]
+                                   WHERE schemaname = current_schema() ORDER BY tablename"]
                             {:builder-fn rs/as-unqualified-lower-maps})))
       (jdbc/execute! conn ["UPDATE schema_migrations SET checksum = repeat('0', 64)"])
       (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Histórico incompatível"
@@ -57,10 +61,10 @@
 (deftest transactional-ddl-rollback
   (with-schema
     (fn [_ conn _]
-      (with-redefs [migrations/manifest (conj migrations/manifest "002_force_rollback.sql")]
+      (with-redefs [migrations/manifest (conj migrations/manifest "003_force_rollback.sql")]
         (is (thrown? SQLException (migrations/migrate! conn))))
       ;; O histórico criado pela primeira migração também deve ter sido desfeito.
-      (is (= {:version 1 :applied 1} (migrations/migrate! conn))))))
+      (is (= {:version 2 :applied 2} (migrations/migrate! conn))))))
 
 (deftest concurrent-migrators
   (with-schema
@@ -71,4 +75,52 @@
               first-run (future @start (migrations/migrate! conn))
               second-run (future @start (migrations/migrate! other))]
           (deliver start true)
-          (is (= [0 1] (sort (map :applied [@first-run @second-run])))))))))
+          (is (= [0 2] (sort (map :applied [@first-run @second-run])))))))))
+
+(deftest accounts-storage-crud
+  (with-schema
+    (fn [_ conn _]
+      (migrations/migrate! conn)
+      (is (nil? (accounts/find-by-uid conn "u1")))
+      (is (= {:firebase_uid "u1" :display_name "Ana"} (accounts/create! conn "u1" "Ana")))
+      (is (= "Ana" (:display_name (accounts/create! conn "u1" "Ignored"))))
+      (is (= "Bia'; --" (:display_name (accounts/update! conn "u1" "Bia'; --"))))
+      (is (nil? (accounts/update! conn "u2" "No account")))
+      (is (= "Bia'; --" (:display_name (accounts/delete! conn "u1"))))
+      (is (nil? (accounts/find-by-uid conn "u1")))
+      (is (thrown? SQLException (accounts/create! conn "u2" (apply str (repeat 101 "a"))))))))
+
+(deftest account-http-with-postgres
+  (with-schema
+    (fn [_ conn _]
+      (migrations/migrate! conn)
+      (let [handler (routes/handler
+                     {:data-source conn
+                      :verify-uid (fn [token]
+                                    (case token "one" "u1" "two" "u2"
+                                          (throw (ex-info "invalid" {:reason :unauthenticated}))))
+                      :options (assoc (env/http {}) :max-body 1024 :slow-db-ms 5)
+                      :emit! (fn [_] nil)
+                      :new-id (constantly "generated")
+                      :probe (fn [] {:available? true :acquire-ms 0.0 :query-ms 0.0})
+                      :pool-stats (fn [] {:waiting 0})})
+            req (fn [method token payload]
+                  (handler {:uri "/v1/account" :request-method method
+                            :headers (cond-> {"x-request-id" "it-1"}
+                                       token (assoc "authorization" (str "Bearer " token))
+                                       payload (assoc "content-type" "application/json"))
+                            :body (when payload
+                                    (java.io.ByteArrayInputStream. (.getBytes ^String payload "UTF-8")))}))
+            body (fn [response] (json/read-value (:body response)))]
+        (is (= 401 (:status (req :get nil nil))))
+        (is (= 200 (:status (req :post "one" "{\"displayName\":\"Ana\"}"))))
+        (is (= {"firebaseUid" "u1" "displayName" "Ana"} (body (req :get "one" nil))))
+        (is (= 404 (:status (req :get "two" nil))))
+        (is (= 404 (:status (req :put "two" "{\"displayName\":\"Bia\"}"))))
+        (is (= 404 (:status (req :delete "two" nil))))
+        (is (= 200 (:status (req :post "two" "{\"displayName\":\"Bia\"}"))))
+        (is (= "Anita" (get (body (req :put "one" "{\"displayName\":\"Anita\"}")) "displayName")))
+        (is (= "Bia" (get (body (req :get "two" nil)) "displayName")))
+        (is (= 200 (:status (req :delete "one" nil))))
+        (is (= 404 (:status (req :get "one" nil))))
+        (is (= "Bia" (get (body (req :get "two" nil)) "displayName")))))))

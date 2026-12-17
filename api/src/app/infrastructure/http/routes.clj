@@ -1,6 +1,7 @@
 (ns app.infrastructure.http.routes
   (:require [app.bff.system :as system]
             [app.infrastructure.http.contract :as contract]
+            [app.infrastructure.http.account :as account]
             [app.infrastructure.http.middleware :as middleware]
             [reitit.ring :as ring]))
 
@@ -17,8 +18,10 @@
         (contract/failure request 503)))))
 
 (defn handler [{:keys [probe! pool-stats] :as dependencies}]
-  (let [router (ring/router
-                [["/health" {:get (fn [_] (ok (system/health)))}]
+  (let [account-handler (account/handler dependencies)
+        router (ring/router
+                [["/v1/account" {:get account-handler :post account-handler :put account-handler :delete account-handler}]
+              ["/health" {:get (fn [_] (ok (system/health)))}]
                  ["/ready" {:get (ready-handler probe! pool-stats)}]
                  ["/v1/system/info" {:get (fn [_] (ok (system/info)))}]]
                 {::ring/default-options-endpoint nil})]

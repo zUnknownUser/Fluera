@@ -15,10 +15,12 @@
 (def validators
   {"/health" (m/validator [:map {:closed true} [:status [:= "ok"]]])
    "/ready" (m/validator [:map {:closed true} [:status [:= "ready"]]])
-   "/v1/system/info" (m/validator [:map {:closed true} [:apiVersion [:= "v1"]]])})
+   "/v1/system/info" (m/validator [:map {:closed true} [:apiVersion [:= "v1"]]])
+   "/v1/account" (m/validator [:map {:closed true} [:firebaseUid string?] [:displayName string?]])})
 
 (def errors
   {400 "invalid_request"
+   401 "unauthenticated"
    404 "not_found"
    405 "method_not_allowed"
    413 "payload_too_large"
