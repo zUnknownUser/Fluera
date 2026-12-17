@@ -4,6 +4,7 @@
             [app.infrastructure.firebase :as firebase]
             [app.infrastructure.http.routes :as routes]
             [app.infrastructure.observability.events :as events]
+            [app.infrastructure.openai :as openai]
             [integrant.core :as ig]
             [ring.adapter.jetty :as jetty])
   (:import [org.eclipse.jetty.server Server ServerConnector]))
@@ -12,7 +13,9 @@
   (let [http (environment/http env)]
     {::pool (pool/settings env)
      ::auth {:project-id (get env "FIREBASE_PROJECT_ID")}
-     ::handler {:pool (ig/ref ::pool) :auth (ig/ref ::auth) :options http :emit! events/log!}
+     ::conversation (openai/service env)
+     ::handler {:pool (ig/ref ::pool) :auth (ig/ref ::auth)
+                :conversation (ig/ref ::conversation) :options http :emit! events/log!}
      ::server {:handler (ig/ref ::handler) :options http}}))
 
 (defmethod ig/init-key ::pool [_ options] (pool/open! options))
@@ -21,8 +24,12 @@
 (defmethod ig/init-key ::auth [_ {:keys [project-id]}] (firebase/service project-id))
 (defmethod ig/halt-key! ::auth [_ service] ((:close! service)))
 
-(defmethod ig/init-key ::handler [_ {:keys [pool auth options emit!]}]
+(defmethod ig/init-key ::conversation [_ service] service)
+(defmethod ig/halt-key! ::conversation [_ service] ((:close! service)))
+
+(defmethod ig/init-key ::handler [_ {:keys [pool auth conversation options emit!]}]
   (routes/handler {:data-source pool :verify-uid (:verify-uid auth)
+                   :assess! (:assess! conversation)
                    :probe! #(pool/probe pool)
                    :pool-stats #(pool/stats pool)
                    :emit! emit!

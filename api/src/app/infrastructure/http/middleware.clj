@@ -1,7 +1,9 @@
 (ns app.infrastructure.http.middleware
   (:require [app.infrastructure.http.contract :as contract]
             [app.infrastructure.http.account :as account]
+            [app.infrastructure.http.authenticated :as authenticated]
             [app.infrastructure.observability.latency :as latency]
+            [app.modules.conversation :as conversation]
             [jsonista.core :as json])
   (:import [java.io InputStream]
            [java.util UUID]))
@@ -21,10 +23,16 @@
         (when-not (= -1 (.read stream))
           (if (= (alength (.readNBytes stream (int limit))) limit) 413 400))))))
 
+(def ^:private authenticated-routes
+  {"/v1/account" {:methods #{:get :post :put :delete} :allow "GET, POST, PUT, DELETE"
+                  :valid? account/valid-request?}
+   "/v1/conversation/turn" {:methods #{:post} :allow "POST"
+                            :valid? conversation/valid-request?}})
+
 (defn wrap-input [handler limit]
   (fn [request]
-    (if (= "/v1/account" (:uri request))
-      (let [prepared (account/prepare request limit body-error)]
+    (if-let [route (authenticated-routes (:uri request))]
+      (let [prepared (authenticated/prepare request limit body-error route)]
         (if-let [error (:error prepared)]
           (contract/failure request error)
           (handler (:request prepared))))
@@ -43,7 +51,7 @@
    :headers (cond-> {"Content-Type" "application/json; charset=utf-8"
                      "Cache-Control" "no-store"
                      "X-Request-Id" (:request-id request)}
-              (= status 405) (assoc "Allow" (if (= "/v1/account" (:uri request)) "GET, POST, PUT, DELETE" "GET")))
+              (= status 405) (assoc "Allow" (get-in authenticated-routes [(:uri request) :allow] "GET")))
    :body (json/write-value-as-string body)})
 
 (defn wrap-output [handler emit!]

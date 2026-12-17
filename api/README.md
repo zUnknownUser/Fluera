@@ -1,6 +1,6 @@
 # API do Fluera
 
-A API reúne as sondas técnicas e o CRUD de conta. O diretório `api/` é a unidade de implantação. O Compose e o medidor de carga ficam na raiz do monorepo. Para iniciar pelo Docker, siga o [guia da raiz](../README.md).
+A API reúne as sondas técnicas, o CRUD de conta e a conversação. O diretório `api/` é a unidade de implantação. O Compose e o medidor de carga ficam na raiz do monorepo. Para iniciar pelo Docker, siga o [guia da raiz](../README.md).
 
 ## Conta autenticada
 
@@ -16,6 +16,29 @@ O commit `b046e26` de `master` inclui o CRUD de `/v1/account` e a [migração 00
 O servidor identifica o usuário pelo UID do token Firebase verificado. O Firebase Admin admite credenciais padrão do ambiente (ADC) ou a conta de serviço em `FIREBASE_SERVICE_ACCOUNT_JSON`, com `FIREBASE_PROJECT_ID`. Confira qual opção está configurada no ambiente de teste e se o cliente usa o mesmo projeto. Mantenha as credenciais do servidor fora do cliente, dos arquivos versionados e dos logs.
 
 No Railway, `GET /v1/account` sem token retornou HTTP 401. A validação com identidade real está pendente. A [continuação](../docs/CONTINUACAO.md) separa os resultados com verificador simulado dos testes necessários com os provedores.
+
+## Conversação
+
+`POST /v1/conversation/turn` usa o mesmo token Firebase da conta. Não exige um perfil no PostgreSQL. O [contrato OpenAPI](resources/openapi.json) inclui exemplos de entrada e saída para o cenário `missed-flight`, de Heathrow a Edimburgo.
+
+- Envie JSON com a variante `standard` ou `challenge` e de 1 a 10 turnos da tentativa atual, em ordem. Cada turno inclui a fala de Maya (`maya`, até 300 caracteres), a resposta do aluno (`learner`, até 500) e o nível de ajuda (`help`, de 0 a 3). O limite padrão do corpo inteiro é 16 KiB.
+- A resposta inclui a próxima fala, pista, início de frase, exemplo, habilidades e avaliação de um trecho. `feedback.index` conta a partir de zero em `turns`. Para treinar esse momento, mantenha os turnos anteriores e envie a mesma pergunta com a nova resposta.
+- `completed` só é verdadeiro quando o aluno comunicou a perda do voo, informou a necessidade de chegar antes das 18h e confirmou uma opção a tempo. Perguntar o portão é opcional.
+
+### Configuração e limites
+
+Configure a credencial **somente no ambiente do servidor**. A API seleciona o primeiro valor não vazio de `OPENAI_API_KEY`, `OPEN_AI_KEY` ou `open_ai_key`. O Compose repassa essas variáveis apenas ao serviço `api`. A opção `OPENAI_MODEL` substitui o padrão [gpt-5.4-mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) por um modelo compatível com [saída estruturada](https://developers.openai.com/api/docs/guides/structured-outputs). Não registre valores ou tokens.
+
+O servidor envia as falas em texto e os níveis de ajuda à OpenAI com `store: false`. Não envia o UID, o token Firebase nem gravações. O Fluera não persiste a transcrição no backend. A política de retenção do provedor é independente. O histórico fornecido pelo cliente orienta a prática e não constitui um registro verificado de desempenho.
+
+| HTTP | Resultado |
+| --- | --- |
+| 400 ou 413 | Entrada inválida ou corpo acima do limite |
+| 401 | Token ausente, inválido ou revogado |
+| 429 | Limite local de tentativas ou simultaneidade atingido |
+| 503 | Falha na verificação de identidade, credencial de IA ausente, provedor indisponível, recusa, prazo excedido ou resposta inválida |
+
+Cada processo aceita até 12 tentativas por UID por minuto, 60 no total por minuto e 500 por dia. As janelas são fixas em UTC. O máximo simultâneo é de uma por UID e quatro por processo. Tentativas enviadas ao provedor contam mesmo se falharem. Uma reinicialização zera os contadores e cada réplica tem sua própria cota. Esses limites não garantem um teto financeiro global. A chamada tem prazo de 7 segundos, saída máxima de 600 tokens e nenhuma repetição automática pela aplicação.
 
 ## Diagnóstico
 
@@ -70,8 +93,8 @@ Esses comandos preparam a conexão ao banco local do Compose. A autenticação c
 
 ## Testes
 
-- `clojure -M:test` em `api/` roda os testes de configuração, ciclo de vida, HTTP, contrato, logs, pool e percentis. Não exige um banco ativo.
-- `docker compose --profile test run --rm --build integration` na raiz inicia o banco isolado em rede interna. Esse é o caminho recomendado para testar a integração no Mac.
+- `clojure -M:test` em `api/` roda os testes de configuração, ciclo de vida, HTTP, contrato, conversação, cotas, logs, pool e percentis. Não exige banco ativo ou credencial de IA.
+- `docker compose --profile test run --rm --build integration` na raiz inicia o banco isolado em rede interna. A suíte também testa a conversação via Jetty e um dublê HTTP local da OpenAI. A autenticação desse teste é simulada. Para validar a integração real em ambiente autorizado, use uma conta de teste, o exemplo do OpenAPI e confira o diálogo, o índice do trecho e as habilidades. A cada envio podem ser consumidos créditos.
 - `clojure -M:integration` em `api/` funciona com um PostgreSQL de teste acessível a partir do host e `TEST_DATABASE_URL` explicitamente definida. O banco deve terminar em `_test`. O contêiner `db-test` não publica portas no host. Nunca aponte o alias para uma instalação em produção.
 - `python3 -B -m unittest discover -s scripts -p test_load.py -v` na raiz testa o medidor local. Os [comandos de carga](../docs/RAILWAY.md) exigem a API em execução.
 

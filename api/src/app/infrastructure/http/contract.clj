@@ -1,5 +1,6 @@
 (ns app.infrastructure.http.contract
-  (:require [malli.core :as m]))
+  (:require [app.modules.conversation :as conversation]
+            [malli.core :as m]))
 
 ;; Validadores construídos uma vez, fora do caminho de cada requisição.
 ;; \z exige o fim absoluto, inclusive antes de repassar o valor ao cabeçalho.
@@ -16,7 +17,8 @@
   {"/health" (m/validator [:map {:closed true} [:status [:= "ok"]]])
    "/ready" (m/validator [:map {:closed true} [:status [:= "ready"]]])
    "/v1/system/info" (m/validator [:map {:closed true} [:apiVersion [:= "v1"]]])
-   "/v1/account" (m/validator [:map {:closed true} [:firebaseUid string?] [:displayName string?]])})
+   "/v1/account" (m/validator [:map {:closed true} [:firebaseUid string?] [:displayName string?]])
+   "/v1/conversation/turn" conversation/valid-response?})
 
 (def errors
   {400 "invalid_request"
@@ -24,6 +26,7 @@
    404 "not_found"
    405 "method_not_allowed"
    413 "payload_too_large"
+   429 "rate_limited"
    500 "internal_error"
    503 "not_ready"})
 

@@ -5,6 +5,7 @@
   '[app.infrastructure.database.pool-test
     app.infrastructure.firebase-test
     app.infrastructure.http.routes-test
+    app.infrastructure.conversation-test
     app.infrastructure.observability.latency-test
     app.system-test])
 

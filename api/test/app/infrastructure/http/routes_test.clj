@@ -26,7 +26,7 @@
   (let [handler (routes/handler (deps (atom [])))
         spec (json/read-value (io/resource "openapi.json"))]
     (is (= (set (keys contract/validators)) (set (keys (get spec "paths")))))
-    (doseq [[path operations] (dissoc (get spec "paths") "/v1/account")]
+    (doseq [[path operations] (dissoc (get spec "paths") "/v1/account" "/v1/conversation/turn")]
       (let [response (handler (get-request path))]
         (is (= ["get"] (keys operations)))
         (is (= 200 (:status response)))

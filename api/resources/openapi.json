@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Fluera · Infraestrutura",
-    "version": "1.0.0",
-    "description": "Somente GET, sem parâmetros de consulta e sem corpo. Corpo acima do limite configurado gera 413. Rotas inexistentes geram Error404 e outros métodos nas rotas documentadas geram Error405. Erros de protocolo antes do Ring podem ser devolvidos pelo servidor HTTP."
+    "title": "Fluera",
+    "version": "1.1.0",
+    "description": "Sem parâmetros de consulta. Sondas aceitam GET sem corpo. Conta e conversação exigem um token Firebase. Corpo acima do limite gera 413. Rotas desconhecidas geram 404 e métodos incompatíveis geram 405. Erros de protocolo podem ocorrer antes do Ring."
   },
   "paths": {
     "/health": {
@@ -480,6 +480,97 @@
           }
         }
       }
+    },
+    "/v1/conversation/turn": {
+      "post": {
+        "operationId": "conversationTurn",
+        "summary": "Responder como Maya e avaliar a tentativa de remarcação de voo",
+        "security": [
+          {
+            "FirebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationRequest"
+              },
+              "example": {
+                "scenario": "missed-flight",
+                "variant": "standard",
+                "turns": [
+                  {
+                    "maya": "Good afternoon! Welcome to Heathrow. How can I help you today?",
+                    "learner": "I missed my flight to Edinburgh.",
+                    "help": 0
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Próxima fala, ajudas e avaliação de um trecho",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationReply"
+                },
+                "example": {
+                  "reply": "The next direct flight arrives at 7:30 pm. When do you need to get there?",
+                  "completed": false,
+                  "skills": [
+                    "explain"
+                  ],
+                  "hint": "Diga que precisa chegar antes das seis da tarde.",
+                  "starter": "I need to arrive…",
+                  "example": "I need to arrive before 6 pm.",
+                  "feedback": {
+                    "index": 0,
+                    "strength": "Você explicou que perdeu o voo e informou o destino.",
+                    "improvement": "Inclua seu prazo para a Maya procurar um voo que chegue a tempo.",
+                    "alternative": "I missed my flight to Edinburgh and need to arrive before 6 pm."
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "405": {
+            "$ref": "#/components/responses/Error405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -588,7 +679,9 @@
             "schema": {
               "type": "string",
               "enum": [
-                "GET"
+                "GET",
+                "GET, POST, PUT, DELETE",
+                "POST"
               ]
             }
           }
@@ -695,7 +788,7 @@
         }
       },
       "Error503": {
-        "description": "Banco indisponível",
+        "description": "Dependência da operação indisponível, incluindo banco, autenticação ou IA",
         "headers": {
           "X-Request-Id": {
             "$ref": "#/components/headers/RequestId"
@@ -765,6 +858,42 @@
             }
           }
         }
+      },
+      "Error429": {
+        "description": "Limite temporário da conversação atingido",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "requestId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "rate_limited"
+                  ]
+                },
+                "requestId": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+                }
+              }
+            },
+            "example": {
+              "code": "rate_limited",
+              "requestId": "94d50543-ad0d-486a-aabc-b4ed14464e26"
+            }
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -772,6 +901,142 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "Firebase ID token"
+      }
+    },
+    "schemas": {
+      "ConversationText": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "description": "Deve conter texto além de espaços em branco. NUL é proibido."
+      },
+      "ConversationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scenario",
+          "variant",
+          "turns"
+        ],
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "missed-flight"
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "challenge"
+            ]
+          },
+          "turns": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10,
+            "description": "Do primeiro turno ao mais recente. Envie apenas as falas da tentativa em andamento.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "maya",
+                "learner",
+                "help"
+              ],
+              "properties": {
+                "maya": {
+                  "$ref": "#/components/schemas/ConversationText"
+                },
+                "learner": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "description": "Deve conter texto além de espaços em branco. NUL é proibido."
+                },
+                "help": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3,
+                  "description": "0 sem ajuda, 1 pista, 2 início da frase, 3 exemplo completo."
+                }
+              }
+            }
+          }
+        }
+      },
+      "ConversationReply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reply",
+          "completed",
+          "skills",
+          "hint",
+          "starter",
+          "example",
+          "feedback"
+        ],
+        "properties": {
+          "reply": {
+            "$ref": "#/components/schemas/ConversationText"
+          },
+          "completed": {
+            "type": "boolean",
+            "description": "Verdadeiro se e somente se as três habilidades estão presentes."
+          },
+          "skills": {
+            "type": "array",
+            "maxItems": 3,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "enum": [
+                "explain",
+                "deadline",
+                "confirm"
+              ]
+            },
+            "description": "Habilidades demonstradas até aqui. Explicar a perda do voo, informar a necessidade de chegar antes das 18h e confirmar uma alternativa a tempo."
+          },
+          "hint": {
+            "$ref": "#/components/schemas/ConversationText"
+          },
+          "starter": {
+            "$ref": "#/components/schemas/ConversationText"
+          },
+          "example": {
+            "$ref": "#/components/schemas/ConversationText"
+          },
+          "feedback": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "strength",
+              "improvement",
+              "alternative"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9,
+                "description": "Índice da fala avaliada. Começa em zero e deve existir em turns."
+              },
+              "strength": {
+                "$ref": "#/components/schemas/ConversationText"
+              },
+              "improvement": {
+                "$ref": "#/components/schemas/ConversationText"
+              },
+              "alternative": {
+                "$ref": "#/components/schemas/ConversationText"
+              }
+            }
+          }
+        }
       }
     }
   }
