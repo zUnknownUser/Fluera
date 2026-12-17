@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import os
 
 enum Telemetry {
     static let signposter = OSSignposter(subsystem: "br.com.fluera.app", category: "LearningData")
@@ -22,16 +23,18 @@ struct HTTPReply: Sendable {
     let etag: String?
     let retryAfter: String?
     let requestID: String?
+    let contentType: String?
 
     init(
         status: Int, data: Data = Data(), etag: String? = nil,
-        retryAfter: String? = nil, requestID: String? = nil
+        retryAfter: String? = nil, requestID: String? = nil, contentType: String? = nil
     ) {
         self.status = status
         self.data = data
         self.etag = etag
         self.retryAfter = retryAfter
         self.requestID = requestID
+        self.contentType = contentType
     }
 }
 
@@ -39,22 +42,68 @@ protocol Transport: Sendable {
     func send(_ request: URLRequest) async throws -> HTTPReply
 }
 
-private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+enum ResponseFormat: String {
+    case json = "application/json"
+    case wave = "audio/wav"
+
+    var maximumBytes: Int { self == .wave ? 1_572_864 : 512 * 1024 }
+}
+
+/// Aplica o limite antes de enfileirar blocos, inclusive sem Content-Length.
+private final class BoundedResponse: NSObject, URLSessionDataDelegate {
+    let chunks: AsyncThrowingStream<Data, Error>.Continuation
+    private let remaining: OSAllocatedUnfairLock<Int>
+
+    init(limit: Int, chunks: AsyncThrowingStream<Data, Error>.Continuation) {
+        self.chunks = chunks
+        remaining = OSAllocatedUnfairLock(initialState: limit)
+    }
+
+    func urlSession(
+        _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+        completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
+    ) {
+        guard response is HTTPURLResponse, response.expectedContentLength <= remaining.withLock({ $0 })
+        else {
+            chunks.finish(throwing: SyncError.invalidResponse)
+            completionHandler(.cancel)
+            return
+        }
+        completionHandler(.allow)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        let fits = remaining.withLock { bytes in
+            guard data.count <= bytes else { return false }
+            bytes -= data.count
+            return true
+        }
+        guard fits else {
+            chunks.finish(throwing: SyncError.invalidResponse)
+            dataTask.cancel()
+            return
+        }
+        chunks.yield(data)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        chunks.finish(throwing: error)
+    }
+
     func urlSession(
         _ session: URLSession, task: URLSessionTask,
         willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
+        chunks.finish(throwing: SyncError.status(response.statusCode))
         completionHandler(nil)
     }
 }
 
 struct SessionTransport: Transport {
     private let session: URLSession
-    private let maximumBytes = 512 * 1024
 
-    init() {
-        let configuration = URLSessionConfiguration.ephemeral
+    init(configuration: URLSessionConfiguration = .ephemeral) {
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
@@ -68,26 +117,23 @@ struct SessionTransport: Transport {
         let log = Telemetry.signposter
         let interval = log.beginInterval("HTTP", id: log.makeSignpostID())
         defer { log.endInterval("HTTP", interval) }
-        let (bytes, response) = try await session.bytes(for: request, delegate: NoRedirect())
-        guard let http = response as? HTTPURLResponse,
-              http.expectedContentLength <= maximumBytes else {
-            bytes.task.cancel()
-            throw SyncError.invalidResponse
-        }
+        let format = ResponseFormat(rawValue: request.value(forHTTPHeaderField: "Accept") ?? "") ?? .json
+        let (chunks, continuation) = AsyncThrowingStream<Data, Error>.makeStream()
+        let task = session.dataTask(with: request)
+        task.delegate = BoundedResponse(limit: format.maximumBytes, chunks: continuation)
+        defer { task.cancel() }
+        task.resume()
         var data = Data()
-        for try await byte in bytes {
-            guard data.count < maximumBytes else {
-                bytes.task.cancel()
-                throw SyncError.invalidResponse
-            }
-            data.append(byte)
-        }
+        for try await chunk in chunks { data.append(chunk) }
+        try Task.checkCancellation()
+        guard let http = task.response as? HTTPURLResponse else { throw SyncError.invalidResponse }
         return HTTPReply(
             status: http.statusCode,
             data: data,
             etag: http.value(forHTTPHeaderField: "ETag"),
             retryAfter: http.value(forHTTPHeaderField: "Retry-After"),
-            requestID: http.value(forHTTPHeaderField: "X-Request-Id")
+            requestID: http.value(forHTTPHeaderField: "X-Request-Id"),
+            contentType: http.value(forHTTPHeaderField: "Content-Type")
         )
     }
 }
@@ -142,7 +188,7 @@ actor APIClient {
 
     func request(
         _ path: String, token: String? = nil, body: Data? = nil, etag: String? = nil, method: String? = nil,
-        acceptedStatuses: Set<Int> = []
+        acceptedStatuses: Set<Int> = [], timeoutInterval: TimeInterval? = nil, accept: ResponseFormat = .json
     ) async throws -> HTTPReply {
         try Task.checkCancellation()
         try validateOrigin()
@@ -150,8 +196,9 @@ actor APIClient {
         let activeTransport = transport ?? SessionTransport()
         transport = activeTransport
         var request = URLRequest(url: baseURL.appendingPathComponent(path))
+        if let timeoutInterval { request.timeoutInterval = timeoutInterval }
         request.httpMethod = method ?? (body == nil ? "GET" : "POST")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(accept.rawValue, forHTTPHeaderField: "Accept")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let etag { request.setValue(etag, forHTTPHeaderField: "If-None-Match") }
         if let body {

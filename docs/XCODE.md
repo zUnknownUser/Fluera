@@ -65,10 +65,23 @@ Na fundação, apenas a ação Test de `FlueraIntegration` definia `FLUERA_RUN_I
 Para verificar a interface com uma conta de teste autorizada, siga as [verificações de login e isolamento](CONTINUACAO.md#próximas-verificações).
 
 1. Após entrar, confira **Próximo passo** e percorra os cinco módulos com gestos ou setas. O carrossel destaca um módulo por vez e indica sua posição.
-2. Abra cada prévia, confira o título e volte. As atividades permanecem em construção. Com tamanhos de texto muito grandes, os cinco módulos aparecem em uma coluna.
+2. Abra [Conversação](#conversação) e volte. Confira também as prévias de Histórias, Widgets, Profissões e Amigo virtual. Com tamanhos de texto muito grandes, os cinco módulos aparecem em uma coluna.
 3. Abra **Meu perfil**, confira o nome e volte à Home. Verifique que **Sair** retorna ao login.
 
 Na exclusão, confira separadamente a remoção do perfil, a revogação da autorização da Apple quando aplicável e a remoção da identidade Firebase. Uma falha entre essas operações pode exigir retomada.
+
+### Conversação
+
+O card **Conversação** e o atalho do perfil já criado abrem **Você perdeu seu voo**. O objetivo é remarcar uma viagem de Heathrow a Edimburgo com chegada antes das 18h. **Experimentar o voo lotado** troca a condição do voo direto.
+
+- **Prática guiada offline** oferece duas respostas prontas por etapa. Percorra as três etapas, toque em **Treinar este trecho** e confira se a pergunta de Maya volta com o contexto anterior. Teste uma resposta diferente. Use o botão de gráfico para ver **Meu progresso** e praticar uma habilidade isolada.
+- **Conversar com Maya** usa a [rota autenticada de conversação](../api/README.md#conversação). A abertura, a primeira pista e as gravações do roteiro estão no app. Envie uma resposta fictícia para obter uma nova fala de Maya. A cada envio seguem o histórico em texto da tentativa e os níveis de ajuda. Evite dados pessoais.
+- Confira o aviso de voz gerada por IA. As duas aberturas e o roteiro usam gravações da Lucy incluídas no app. Para exercitar a [rota de voz](../api/README.md#voz-de-maya), ouça uma frase inédita em uma sessão autenticada. Confirme o retorno de áudio WAV e compare com a legenda. O app mantém em memória até 32 falas geradas, com limite total de 10 MiB por sessão. Repita a fala mais devagar e confira a reprodução a 80% da velocidade sem outra solicitação.
+- Simule uma falha de síntese com um dublê. Confira o aviso de voz do iPhone e a seleção de uma voz feminina em inglês. Sem uma voz compatível, a legenda deve aparecer mesmo que estivesse desativada.
+- Em aparelho, verifique a permissão de microfone e de reconhecimento de fala, em inglês. Teste também a recusa e a alternativa **Digitar**. O iOS prioriza a transcrição no aparelho e pode usar a Apple. A gravação para por toque ou após 55 segundos. Confira o texto e toque na seta para enviar. Teste pausas no meio da frase, repetição lenta, interrupção, legenda, ajuda em três níveis e retorno do segundo plano.
+- Ao concluir, atingir dez respostas ou encerrar pelo menu após um envio, confira a avaliação de uma resposta real. Se houver gravação, ouça o trecho, compare com a sugestão e repita. O resumo se baseia no texto confirmado. O app não avalia pronúncia. Confira a separação do progresso entre contas e o controle de exclusão no gráfico.
+
+A sessão descartada não grava novas habilidades. O melhor resultado de cada habilidade fica no aparelho por conta, distinguindo prática guiada, conversa com ajuda e conversa sem ajuda. Excluir a identidade pelo app remove esse progresso local. Apagar só o perfil no PostgreSQL mantém a identidade e o progresso.
 
 ### Dados de acesso e troca de senha
 

@@ -10,8 +10,9 @@ A API e o PostgreSQL estão ativos no Railway. O backend com CRUD de conta e a m
 | `db.migration` no deploy `410f79bb` | `version=2`, `applied=0` | Reexecução na mesma versão, sem novas migrações |
 | `GET /ready` | HTTP 200 | Prontidão da API e acesso ao banco naquele momento |
 | `GET /v1/account` sem token | HTTP 401 | Recusa de uma requisição sem autenticação |
+| `POST /v1/conversation/turn` com JSON válido e sem token em 17/12/2026 | HTTP 401 | A rota publicada exige autenticação. A resposta do provedor não foi exercitada |
 
-A autenticação com um token real e o CRUD de ponta a ponta seguem sem validação. Não é preciso reaplicar a 002 ou recriar os serviços para verificar o login.
+O commit `548ab9f` introduziu a conversa por texto. A [rota de voz](../api/README.md#voz-de-maya) usa o mesmo serviço e tem configuração independente. Para verificar um deploy, envie o exemplo de cada rota sem token e espere 401. Para confirmar a síntese, use uma conta de teste autorizada e confira o WAV de uma frase inédita. A abertura do app usa uma gravação local. Consulte [Continuação](CONTINUACAO.md#conversação) para os resultados. A autenticação com um token real e o CRUD de ponta a ponta seguem sem validação. Não é preciso reaplicar a 002 ou recriar os serviços para verificar o login.
 
 ## Imagem da API
 

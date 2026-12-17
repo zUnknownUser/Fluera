@@ -3,8 +3,13 @@ import SwiftUI
 struct HomeView: View {
     @StateObject private var scene: ProfileScene
     let onSignOut: () -> Void
+    let conversation: ConversationAccess
 
-    init(service: (any ProfileServicing)?, accountDeletion: (any AccountDeleting)?, onSignOut: @escaping () -> Void) {
+    init(
+        service: (any ProfileServicing)?, accountDeletion: (any AccountDeleting)?,
+        conversation: ConversationAccess = .init(), onSignOut: @escaping () -> Void
+    ) {
+        self.conversation = conversation
         _scene = StateObject(wrappedValue: ProfileScene(service: service, accountDeletion: accountDeletion))
         self.onSignOut = onSignOut
     }
@@ -33,7 +38,13 @@ struct HomeView: View {
                 .ignoresSafeArea(edges: .top)
             }
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: HomeModule.self) { ModulePreview(module: $0) }
+            .navigationDestination(for: HomeModule.self) { module in
+                if module == .conversation {
+                    ConversationView(access: conversation)
+                } else {
+                    ModulePreview(module: module)
+                }
+            }
         }
         .task { await scene.interactor.load() }
         .overlay(alignment: .bottom) { GlassToasts(events: scene.presenter.notices) }
@@ -114,11 +125,11 @@ private struct HomeHeader: View {
 }
 
 enum HomeNextStep: Equatable {
-    case loading, profileUnavailable, createProfile, previewConversation
+    case loading, profileUnavailable, createProfile, startConversation
 
     static func resolve(loaded: Bool, hasProfile: Bool, hasError: Bool) -> Self {
         guard loaded else { return hasError ? .profileUnavailable : .loading }
-        return hasProfile ? .previewConversation : .createProfile
+        return hasProfile ? .startConversation : .createProfile
     }
 }
 
@@ -155,11 +166,11 @@ private struct NextStepView: View {
                 } label: {
                     actionLabel("Criar perfil", icon: "person.crop.circle.badge.plus")
                 }
-            case .previewConversation:
-                Text("Conhe\u{00e7}a Conversa\u{00e7}\u{00e3}o").font(.title2.bold())
-                Text("A pr\u{00e1}tica est\u{00e1} em desenvolvimento. Veja o que vem por a\u{00ed}.").font(.body)
+            case .startConversation:
+                Text("Você perdeu seu voo").font(.title2.bold())
+                Text("Converse em inglês com Maya e chegue a Edimburgo antes das 18h.").font(.body)
                 NavigationLink(value: HomeModule.conversation) {
-                    actionLabel("Ver Conversa\u{00e7}\u{00e3}o", icon: "arrow.right")
+                    actionLabel("Praticar conversação", icon: "arrow.right")
                 }
             }
         }

@@ -25,11 +25,22 @@ No Railway, `GET /v1/account` sem token retornou HTTP 401. A validação com ide
 - A resposta inclui a próxima fala, pista, início de frase, exemplo, habilidades e avaliação de um trecho. `feedback.index` conta a partir de zero em `turns`. Para treinar esse momento, mantenha os turnos anteriores e envie a mesma pergunta com a nova resposta.
 - `completed` só é verdadeiro quando o aluno comunicou a perda do voo, informou a necessidade de chegar antes das 18h e confirmou uma opção a tempo. Perguntar o portão é opcional.
 
+### Voz de Maya
+
+`POST /v1/conversation/voice` exige o mesmo token Firebase e recebe apenas a fala a sintetizar em inglês, por exemplo `{"text":"How can I help you today?"}`. O texto deve conter de 1 a 300 pontos de código Unicode, sem NUL e com pelo menos um caractere além de espaços em branco. O app deve avisar que a voz é gerada por IA.
+
+A resposta de sucesso usa `audio/wav` com `Cache-Control: no-store` e até 1.572.864 bytes incluindo o cabeçalho RIFF de 44 bytes. O PCM é mono, 24 kHz e 16 bits little-endian. Falhas retornam o JSON de erro habitual. A indisponibilidade da voz não altera o turno.
+
+O servidor usa a [síntese de voz da ElevenLabs](https://elevenlabs.io/docs/api-reference/text-to-speech/convert) com **Lucy – Natural Conversation**, ID `k3aBLZ4CYlclaAsNbEhg`. A voz está fixa no adaptador. O modelo é `eleven_flash_v2_5`, com idioma inglês e saída `pcm_24000`. A [configuração de voz](https://elevenlabs.io/docs/api-reference/voices/settings/get) usa velocidade de 0,96, estabilidade de 0,48, similaridade de 0,8 e reforço de voz ativo. A conversão fornece áudio sem transcrição de conferência. Para avaliar a pronúncia e a fluidez, é necessário ouvir uma resposta real.
+
 ### Configuração e limites
 
-Configure a credencial **somente no ambiente do servidor**. A API seleciona o primeiro valor não vazio de `OPENAI_API_KEY`, `OPEN_AI_KEY` ou `open_ai_key`. O Compose repassa essas variáveis apenas ao serviço `api`. A opção `OPENAI_MODEL` substitui o padrão [gpt-5.4-mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) por um modelo compatível com [saída estruturada](https://developers.openai.com/api/docs/guides/structured-outputs). Não registre valores ou tokens.
+Configure as credenciais **somente no ambiente do servidor**. O Compose as repassa apenas ao serviço `api`. Não registre valores ou tokens.
 
-O servidor envia as falas em texto e os níveis de ajuda à OpenAI com `store: false`. Não envia o UID, o token Firebase nem gravações. O Fluera não persiste a transcrição no backend. A política de retenção do provedor é independente. O histórico fornecido pelo cliente orienta a prática e não constitui um registro verificado de desempenho.
+- **Conversação e avaliação.** A API seleciona o primeiro valor não vazio de `OPENAI_API_KEY`, `OPEN_AI_KEY` ou `open_ai_key`. A opção `OPENAI_MODEL` substitui o padrão [gpt-5.4-mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) por um modelo compatível com [saída estruturada](https://developers.openai.com/api/docs/guides/structured-outputs).
+- **Voz.** A API usa `ELEVENLABS_API_KEY` de uma conta com acesso à voz Lucy e à síntese de fala. Sem essa configuração, a rota de voz autenticada devolve 503. A conversa pela OpenAI continua independente.
+
+O servidor envia as falas em texto e os níveis de ajuda à OpenAI com `store: false`. A ElevenLabs recebe apenas o texto a ler e os parâmetros de síntese. Nenhum dos dois recebe UID, token Firebase ou gravações do aluno. O backend do Fluera não persiste a transcrição nem o áudio. Aplicam-se as regras de retenção de cada provedor. O histórico fornecido pelo cliente orienta a prática e não constitui um registro verificado de desempenho.
 
 | HTTP | Resultado |
 | --- | --- |
@@ -38,7 +49,7 @@ O servidor envia as falas em texto e os níveis de ajuda à OpenAI com `store: f
 | 429 | Limite local de tentativas ou simultaneidade atingido |
 | 503 | Falha na verificação de identidade, credencial de IA ausente, provedor indisponível, recusa, prazo excedido ou resposta inválida |
 
-Cada processo aceita até 12 tentativas por UID por minuto, 60 no total por minuto e 500 por dia. As janelas são fixas em UTC. O máximo simultâneo é de uma por UID e quatro por processo. Tentativas enviadas ao provedor contam mesmo se falharem. Uma reinicialização zera os contadores e cada réplica tem sua própria cota. Esses limites não garantem um teto financeiro global. A chamada tem prazo de 7 segundos, saída máxima de 600 tokens e nenhuma repetição automática pela aplicação.
+Cada rota tem cotas independentes. Cada processo aceita por rota até 12 tentativas por UID por minuto, 60 no total por minuto e 500 por dia. As janelas são fixas em UTC. O máximo simultâneo por rota é de uma por UID e quatro por processo. Tentativas enviadas ao provedor contam mesmo se falharem. Uma reinicialização zera os contadores e cada réplica tem sua própria cota. Esses limites não garantem um teto financeiro global. Cada chamada ao provedor tem prazo de 7 segundos, sem repetição automática pela aplicação. A saída do turno fica limitada a 600 tokens. A voz segue o limite de bytes acima.
 
 ## Diagnóstico
 
@@ -94,7 +105,7 @@ Esses comandos preparam a conexão ao banco local do Compose. A autenticação c
 ## Testes
 
 - `clojure -M:test` em `api/` roda os testes de configuração, ciclo de vida, HTTP, contrato, conversação, cotas, logs, pool e percentis. Não exige banco ativo ou credencial de IA.
-- `docker compose --profile test run --rm --build integration` na raiz inicia o banco isolado em rede interna. A suíte também testa a conversação via Jetty e um dublê HTTP local da OpenAI. A autenticação desse teste é simulada. Para validar a integração real em ambiente autorizado, use uma conta de teste, o exemplo do OpenAPI e confira o diálogo, o índice do trecho e as habilidades. A cada envio podem ser consumidos créditos.
+- `docker compose --profile test run --rm --build integration` na raiz inicia o banco isolado em rede interna. A suíte também testa a conversação e a entrega binária de voz via Jetty. A autenticação, a OpenAI e a ElevenLabs são simuladas. Para validar a integração real em ambiente autorizado, use uma conta de teste e os exemplos do OpenAPI. Confira o diálogo, o índice do trecho e as habilidades. Ouça uma fala com horários e confira se o áudio corresponde à legenda. A cada envio podem ser consumidos créditos.
 - `clojure -M:integration` em `api/` funciona com um PostgreSQL de teste acessível a partir do host e `TEST_DATABASE_URL` explicitamente definida. O banco deve terminar em `_test`. O contêiner `db-test` não publica portas no host. Nunca aponte o alias para uma instalação em produção.
 - `python3 -B -m unittest discover -s scripts -p test_load.py -v` na raiz testa o medidor local. Os [comandos de carga](../docs/RAILWAY.md) exigem a API em execução.
 

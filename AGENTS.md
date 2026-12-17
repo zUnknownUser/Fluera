@@ -23,10 +23,11 @@ Estas regras valem para todo o repositório, tanto no Windows quanto no macOS.
 
 ## Escopo e arquitetura
 
-Consulte [Continuação](docs/CONTINUACAO.md) para o estado do backend e do iOS. Um teste de prontidão ou uma recusa sem token não valida o login real. Mantenha os rascunhos de `api/deferred/` fora das migrações ativas.
+Consulte [Continuação](docs/CONTINUACAO.md) para o estado do backend e do iOS. Um teste de prontidão ou uma recusa sem token não valida o login real. Mantenha os rascunhos de `api/deferred/` fora das migrações ativas.
 
 - Trabalhe apenas no escopo solicitado. Uma pendência ou um procedimento documentado não autoriza iniciar outra etapa, publicar o serviço ou provisionar recursos.
 - Preserve as fronteiras entre `LearningCore`, `LearningData` e a composição do app. No monólito Clojure, mantenha o núcleo puro e injete os efeitos pelos adaptadores. Justifique mudanças de arquitetura no registro de decisões.
+- Nas telas com regras de negócio, siga o padrão VIP do Perfil e da Conversação. A cena monta as dependências, a view encaminha ações ao interactor e observa o presenter. Mantenha as regras reutilizáveis no núcleo e os detalhes de transporte e persistência nos adaptadores.
 - Ao alterar um contrato autorizado, mantenha o contrato OpenAPI (`api/resources/openapi.json`), a validação do servidor, o cliente Swift e os testes correspondentes alinhados.
 
 ## Continuidade entre máquinas

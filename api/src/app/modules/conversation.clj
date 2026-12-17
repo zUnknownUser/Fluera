@@ -22,6 +22,9 @@
                ["learner" (speech 500)]
                ["help" [:int {:min 0 :max 3}]]]]]]))
 
+(def valid-voice-request?
+  (m/validator [:map {:closed true} ["text" (speech 300)]]))
+
 (def assessment-schema
   [:map {:closed true}
    ["reply" (speech 300)]

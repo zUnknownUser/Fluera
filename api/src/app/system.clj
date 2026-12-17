@@ -1,6 +1,7 @@
 (ns app.system
   (:require [app.config.environment :as environment]
             [app.infrastructure.database.pool :as pool]
+            [app.infrastructure.elevenlabs :as elevenlabs]
             [app.infrastructure.firebase :as firebase]
             [app.infrastructure.http.routes :as routes]
             [app.infrastructure.observability.events :as events]
@@ -13,9 +14,11 @@
   (let [http (environment/http env)]
     {::pool (pool/settings env)
      ::auth {:project-id (get env "FIREBASE_PROJECT_ID")}
-     ::conversation (openai/service env)
+     ::conversation (openai/factory env)
+     ::voice (elevenlabs/factory env)
      ::handler {:pool (ig/ref ::pool) :auth (ig/ref ::auth)
-                :conversation (ig/ref ::conversation) :options http :emit! events/log!}
+                :conversation (ig/ref ::conversation) :voice (ig/ref ::voice)
+                :options http :emit! events/log!}
      ::server {:handler (ig/ref ::handler) :options http}}))
 
 (defmethod ig/init-key ::pool [_ options] (pool/open! options))
@@ -24,12 +27,16 @@
 (defmethod ig/init-key ::auth [_ {:keys [project-id]}] (firebase/service project-id))
 (defmethod ig/halt-key! ::auth [_ service] ((:close! service)))
 
-(defmethod ig/init-key ::conversation [_ service] service)
+(defmethod ig/init-key ::conversation [_ create!] (create!))
 (defmethod ig/halt-key! ::conversation [_ service] ((:close! service)))
 
-(defmethod ig/init-key ::handler [_ {:keys [pool auth conversation options emit!]}]
+(defmethod ig/init-key ::voice [_ create!] (create!))
+(defmethod ig/halt-key! ::voice [_ service] ((:close! service)))
+
+(defmethod ig/init-key ::handler [_ {:keys [pool auth conversation voice options emit!]}]
   (routes/handler {:data-source pool :verify-uid (:verify-uid auth)
                    :assess! (:assess! conversation)
+                   :speak! (:speak! voice)
                    :probe! #(pool/probe pool)
                    :pool-stats #(pool/stats pool)
                    :emit! emit!

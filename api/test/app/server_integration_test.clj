@@ -1,6 +1,8 @@
 (ns app.server-integration-test
   (:require [app.infrastructure.firebase :as firebase]
             [app.infrastructure.openai :as openai]
+            [app.infrastructure.elevenlabs :as elevenlabs]
+            [app.infrastructure.wav :as wav]
             [app.system :as system]
             [clojure.java.io :as io]
             [clojure.string :as str]
@@ -55,6 +57,54 @@
           (.sendResponseHeaders exchange 200 (alength bytes))
           (.write (.getResponseBody exchange) bytes))))))
 
+(defn- respond-voice [calls output]
+  (reify HttpHandler
+    (handle [_ exchange]
+      (with-open [^HttpExchange exchange exchange]
+        (let [headers (.getRequestHeaders exchange)
+              [status type bytes] @output]
+          (swap! calls conj {:method (.getRequestMethod exchange)
+                             :uri (str (.getRequestURI exchange))
+                             :auth (.getFirst headers "Authorization")
+                             :key (.getFirst headers "xi-api-key")
+                             :payload (json/read-value (.getRequestBody exchange))})
+          (.set (.getResponseHeaders exchange) "Content-Type" type)
+          (.sendResponseHeaders exchange status 0)
+          (.write (.getResponseBody exchange) ^bytes bytes))))))
+
+(defn- verify-voice [^HttpClient client port calls output]
+  (let [url (URI. (str "http://127.0.0.1:" port "/v1/conversation/voice"))
+        body (json/write-value-as-bytes {:text "How can I help?"})
+        request (-> (HttpRequest/newBuilder url)
+                    (.timeout (Duration/ofSeconds 5))
+                    (.header "Content-Type" "application/json")
+                    (.header "Authorization" "Bearer synthetic")
+                    (.POST (HttpRequest$BodyPublishers/ofByteArray body))
+                    (.build))
+        audio (wav/encode (byte-array [1 2 3 4]))
+        response (.send client request (HttpResponse$BodyHandlers/ofByteArray))
+        {:keys [method uri auth key payload]} (first @calls)]
+    (is (= 200 (.statusCode response)))
+    (is (= "audio/wav" (.orElse (.firstValue (.headers response) "Content-Type") "")))
+    (is (= "no-store" (.orElse (.firstValue (.headers response) "Cache-Control") "")))
+    (is (= (seq audio) (seq (.body response))))
+    (is (= 1 (count @calls)))
+    (is (= "POST" method))
+    (is (= "/v1/text-to-speech/k3aBLZ4CYlclaAsNbEhg?output_format=pcm_24000" uri))
+    (is (nil? auth))
+    (is (= "voice-fixture" key))
+    (is (= {"text" "How can I help?" "model_id" "eleven_flash_v2_5" "language_code" "en"
+            "voice_settings" {"speed" 0.96 "stability" 0.48 "similarity_boost" 0.8 "use_speaker_boost" true}}
+           payload))
+    (doseq [bad [[403 "application/json" (.getBytes "private-error" "UTF-8")]
+                 [200 "application/json" (.getBytes "private-body" "UTF-8")]
+                 [200 "audio/pcm" (byte-array 3)]]]
+      (reset! output bad)
+      (let [failure (.send client request (HttpResponse$BodyHandlers/ofString))]
+        (is (= 503 (.statusCode failure)))
+        (is (= "not_ready" (get (json/read-value (.body failure)) "code")))
+        (is (not (str/includes? (.body failure) "private")))))))
+
 (deftest conversation-over-http-with-local-provider
   (let [path "/v1/conversation/turn"
         op (get-in (json/read-value (io/resource "openapi.json")) ["paths" path "post"])
@@ -62,14 +112,19 @@
         reply (get-in op ["responses" "200" "content" "application/json" "example"])
         config (system/config {"DB_URL" "jdbc:postgresql://127.0.0.1:1/unused_test"
                                "DB_USER" "local" "POSTGRES_PASSWORD" "unused"
-                               "API_HOST" "127.0.0.1" "OPEN_AI_KEY" "fixture"})
+                               "API_HOST" "127.0.0.1" "OPEN_AI_KEY" "fixture"
+                               "ELEVENLABS_API_KEY" "voice-fixture"})
         calls (atom [])
+        voice-calls (atom [])
+        voice-output (atom [200 "audio/pcm;rate=24000" (byte-array [1 2 3 4])])
         stub (HttpServer/create (InetSocketAddress. "127.0.0.1" 0) 0)
         endpoint (URI. (str "http://127.0.0.1:" (.getPort (.getAddress stub)) "/v1/responses"))]
     (.createContext stub "/v1/responses" (respond calls (dissoc reply "completed")))
+    (.createContext stub "/v1/text-to-speech/" (respond-voice voice-calls voice-output))
     (.start stub)
     (try
       (with-redefs [openai/responses-uri endpoint
+                    elevenlabs/origin (.resolve endpoint "/")
                     firebase/service (fn [_] {:verify-uid (constantly "test-user") :close! (fn [])})]
         (let [instance (system/start! (assoc-in config [::system/server :options :port] 0))
               url (URI. (str "http://127.0.0.1:" (system/port instance) path))
@@ -93,5 +148,8 @@
               (is (= "Bearer fixture" auth))
               (is (= (get body "turns") (json/read-value (get data "input"))))
               (is (false? (get data "store"))))
+            (is (empty? @voice-calls))
+            (verify-voice client (system/port instance) voice-calls voice-output)
+            (is (= 1 (count @calls)))
             (finally (system/halt! instance)))))
       (finally (.stop stub 0)))))

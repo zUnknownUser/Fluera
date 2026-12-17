@@ -6,11 +6,13 @@ import XCTest
 final class AppServicesTests: XCTestCase {
     func testMissingOriginDisablesClient() throws {
         XCTAssertNil(try AppServices(origin: nil).system)
+        XCTAssertNil(try AppServices(origin: nil).conversation)
         XCTAssertNil(try AppServices(origin: "").system)
     }
 
     func testConfiguredOriginIsExpandedInTheHostBundle() throws {
         let service = try AppServices.configured(in: Bundle.main).system
+        XCTAssertNotNil(try AppServices.configured(in: Bundle.main).conversation)
         XCTAssertNotNil(service, "Defina FLUERA_DEBUG_API no xcconfig para executar os testes de Debug.")
     }
 

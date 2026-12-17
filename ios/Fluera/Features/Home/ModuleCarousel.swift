@@ -116,9 +116,9 @@ struct ModuleCarousel: View {
                 Text(module.title)
                     .font(.system(.title2, design: .rounded, weight: .bold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Em breve")
+                Text(module == .conversation ? "B1 · 3–5 min" : "Em breve")
                     .font(.subheadline)
-                Text("Ver detalhes")
+                Text(module == .conversation ? "Você perdeu seu voo" : "Ver detalhes")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Color.white.opacity(0.86))
             }
@@ -138,7 +138,7 @@ struct ModuleCarousel: View {
                     accessibleCardContent(module)
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Em breve")
+                        Text(module == .conversation ? "B1 · 3–5 min" : "Em breve")
                             .font(.caption.weight(.bold))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
@@ -149,7 +149,7 @@ struct ModuleCarousel: View {
                                 Text(module.title)
                                     .font(.system(.title2, design: .rounded, weight: .bold))
                                     .fixedSize(horizontal: false, vertical: true)
-                                Text("Ver detalhes")
+                                Text(module == .conversation ? "Você perdeu seu voo" : "Ver detalhes")
                                     .font(.subheadline.weight(.medium))
                                     .foregroundStyle(Color.white.opacity(0.86))
                             }
@@ -183,7 +183,7 @@ struct ModuleCarousel: View {
             .contentShape(shape)
         }
         .buttonStyle(CarouselPressStyle(reduceMotion: reduceMotion))
-        .accessibilityLabel("\(module.title), em breve")
+        .accessibilityLabel(module == .conversation ? "Conversação, você perdeu seu voo" : "\(module.title), em breve")
         .accessibilityHint("Mostra detalhes. \(module.summary)")
     }
 }

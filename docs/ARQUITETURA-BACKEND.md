@@ -1,12 +1,27 @@
 # Arquitetura do backend
 
-O Fluera reúne diagnóstico e CRUD de conta em um processo HTTP. O PostgreSQL armazena os perfis e o histórico de migrações. O migrador é um comando separado. Consulte o [contrato da API](../api/README.md) e a [situação da entrega](CONTINUACAO.md).
+O Fluera reúne diagnóstico, CRUD de conta e conversação em um processo HTTP. O PostgreSQL armazena os perfis e o histórico de migrações. O migrador é um comando separado. Consulte o [contrato da API](../api/README.md) e a [situação da entrega](CONTINUACAO.md).
 
 ## Conta autenticada
 
 O recurso `/v1/account` atende GET, POST, PUT e DELETE. O servidor usa o UID obtido pela verificação do token Firebase para delimitar o perfil. A persistência usa SQL parametrizado e depende da [migração 002](BANCO.md), já aplicada no Railway. A exclusão pela API afeta o perfil PostgreSQL. A identidade Firebase e a autorização da Apple têm ciclos de vida próprios.
 
 A recusa com 401 no Railway foi observada em GET sem token. Os testes locais de integração usaram um verificador simulado. O caminho com token real, o isolamento entre identidades e a recuperação de uma exclusão parcial ainda precisam de validação.
+
+## Turno de conversação
+
+1. O middleware limita o corpo, exige JSON bem formado e aplica o contrato do cenário. Conta e conversação compartilham a verificação de identidade em `infrastructure/http/authenticated.clj`.
+2. Com o UID verificado, o adaptador verifica as [cotas por usuário e processo](../api/README.md#configuração-e-limites). Libera o bloqueio antes de chamar o provedor. Nenhuma conexão SQL é necessária.
+3. O cliente HTTP, criado sob demanda, chama a Responses API da OpenAI sem redirecionamentos. O adaptador usa instruções fixas por variante e envia o histórico como entrada do usuário. Não encaminha segredos do app nem identificadores de conta. O servidor não aceita instruções, modelo ou endpoint configuráveis pelo cliente.
+4. A resposta estruturada usa um schema derivado da definição Malli. O módulo valida o formato, as habilidades distintas e o índice do trecho antes de calcular a conclusão. Uma recusa ou falha não gera avaliação local. O servidor registra a duração e o status HTTP, sem transcrição nem resposta bruta.
+
+O cliente reenvia a tentativa a cada turno, inclusive ao retomar um trecho. Assim, a operação dispensa armazenamento de diálogos e permite repetir um momento com o contexto anterior. Nenhuma migração é necessária. O resultado é orientativo porque o histórico é fornecido pelo cliente e o modelo interpreta o significado das falas.
+
+## Voz de Maya
+
+A [rota de voz](../api/README.md#voz-de-maya) recebe uma fala de cada vez. O servidor usa a mesma autenticação Firebase do turno. O Integrant fornece à voz um cliente HTTP, uma credencial e uma cota próprios. Cada chamada de síntese envia o texto em inglês para a ElevenLabs com a voz Lucy e o modelo escolhidos pelo servidor. O adaptador não segue redirecionamentos. A OpenAI continua responsável pelo diálogo e pela avaliação, mesmo se a síntese estiver indisponível.
+
+A resposta da ElevenLabs contém PCM bruto. O adaptador exige HTTP 200 e tipo de mídia compatível. Controla o tamanho anunciado e o tamanho recebido em blocos, inclusive sem `Content-Length`. O servidor descarta dados vazios, amostras incompletas, corpos acima do limite ou falhas de transporte. O áudio válido ganha um cabeçalho WAV no servidor. O middleware valida a resposta binária e mantém os erros em JSON. A síntese não devolve transcrição para comparar com a legenda.
 
 ## Caminho de uma requisição de diagnóstico
 
@@ -39,6 +54,9 @@ flowchart TD
 | `main.clj` e `system.clj` | Composição, startup, injeção e encerramento | Único ponto do servidor que combina o adaptador HTTP com o pool concreto |
 | `config/environment.clj` | Leitura e validação de valores passados como mapa | Sem acesso a variáveis globais no núcleo |
 | `infrastructure/http/` | Ring, Reitit, validação e serialização | Invoca funções injetadas. Nunca executa SQL |
+| `modules/conversation.clj` | Validação do diálogo e critérios de conclusão | Funções puras sobre valores imutáveis |
+| `infrastructure/openai.clj` e `infrastructure/conversation_quota.clj` | Solicitação estruturada e limites de uso | Cliente HTTP e contadores locais por instância, sem banco |
+| `infrastructure/elevenlabs.clj` e `infrastructure/wav.clj` | Síntese de voz com Lucy e codificação WAV | Cliente e cota próprios, sem gravação em disco |
 | `infrastructure/database/` | PostgreSQL, configuração de conexão, transações, locks e migrações | Sem conhecimento de Ring ou modelos Swift |
 | `infrastructure/observability/` | Eventos JSON em UTC, percentis e janelas limitadas | Sem dependência de banco ou contrato de produto |
 | `bff/system.clj` | Projeção técnica para o protocolo público | Dados simples, sem relógio, HTTP, JDBC ou estado global |
@@ -50,6 +68,7 @@ Para as sondas, o servidor recebe `probe!`, `pool-stats` e `emit!` como funçõe
 
 - `system.started` identifica a porta e `system.stopped` confirma o término do hook. No encerramento da JVM, Jetty recebe a solicitação de parada e aguarda a drenagem até o limite configurado. Só depois o Integrant fecha HikariCP. Quedas abruptas podem impedir o hook.
 - `http.request` contém `requestId`, `route`, `status`, `timestamp` e `durationMs`. Esse tempo começa no middleware e termina depois da preparação do JSON. Exclui fila anterior ao Ring, escrita do próprio log, envio ao cliente e renderização. O cliente mede a viagem completa no [teste de carga](RAILWAY.md#medir-latência-no-mac).
+- `conversation.unavailable` registra um motivo fixo para falhas após a autenticação. Os valores são `not_configured` para credencial ausente, `provider_auth` para 401 ou 403 da OpenAI, `provider_limit` para 429 do provedor, `provider_error` para outras falhas da chamada e `invalid_output` para recusa ou avaliação inválida. Todos geram 503 no app. O limite local gera 429 e não inicia a chamada.
 - Em `/ready`, `poolWaitMs` mede a obtenção de conexão, inclusive o custo de criar uma nova se necessário. `queryMs` mede a chamada JDBC ao PostgreSQL. `dbMs` é a soma desses dois tempos. O restante é `processingMs`, inclusive fechamento da conexão. Quando a aquisição falha, `queryMs` vale zero. A amostra do pool registra conexões ativas, ociosas, totais, máximo configurado e threads esperando.
 - `db.slow` sinaliza uma consulta que alcançou `SLOW_DB_MS`. Os tempos da sonda de prontidão descrevem o custo de `SELECT 1`. Para avaliar o CRUD, meça as consultas de conta separadamente. Instrumente cada novo adaptador sem registrar SQL ou parâmetros.
 - `http.latency` apresenta p50, p95 e p99 pelo método da posição superior, amostras e erros. Cada rota tem uma fila limitada. A ordenação ocorre em uma cópia, fora do bloqueio da fila. Há uma janela separada para rotas desconhecidas. Não agregue percentis de instâncias diferentes como se fossem medições individuais.

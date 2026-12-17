@@ -27,7 +27,9 @@
   {"/v1/account" {:methods #{:get :post :put :delete} :allow "GET, POST, PUT, DELETE"
                   :valid? account/valid-request?}
    "/v1/conversation/turn" {:methods #{:post} :allow "POST"
-                            :valid? conversation/valid-request?}})
+                            :valid? conversation/valid-request?}
+   "/v1/conversation/voice" {:methods #{:post} :allow "POST"
+                             :valid? conversation/valid-voice-request?}})
 
 (defn wrap-input [handler limit]
   (fn [request]
@@ -47,12 +49,14 @@
 (defn- encode [request {:keys [status body] :as response}]
   (when-not (contract/valid-response? request response)
     (throw (ex-info "Contrato de saída inválido" {})))
-  {:status status
-   :headers (cond-> {"Content-Type" "application/json; charset=utf-8"
-                     "Cache-Control" "no-store"
-                     "X-Request-Id" (:request-id request)}
-              (= status 405) (assoc "Allow" (get-in authenticated-routes [(:uri request) :allow] "GET")))
-   :body (json/write-value-as-string body)})
+  (let [audio? (and (= status 200) (= "/v1/conversation/voice" (:uri request)))]
+    {:status status
+     :headers (cond-> {"Content-Type" (if audio? "audio/wav" "application/json; charset=utf-8")
+                       "Cache-Control" "no-store"
+                       "X-Request-Id" (:request-id request)}
+                audio? (assoc "Content-Length" (str (alength ^bytes body)))
+                (= status 405) (assoc "Allow" (get-in authenticated-routes [(:uri request) :allow] "GET")))
+     :body (if audio? body (json/write-value-as-string body))}))
 
 (defn wrap-output [handler emit!]
   (fn [request]

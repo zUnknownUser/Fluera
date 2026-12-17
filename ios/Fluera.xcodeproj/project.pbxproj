@@ -48,6 +48,15 @@
 		F60000000000000000000001 /* HomeModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000001 /* HomeModule.swift */; };
 		F60000000000000000000002 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000002 /* HomeView.swift */; };
 		F60000000000000000000003 /* ModuleCarousel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000003 /* ModuleCarousel.swift */; };
+		CE1000000000000000000001 /* ConversationScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000001 /* ConversationScene.swift */; };
+		CE1000000000000000000008 /* ConversationPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000008 /* ConversationPresenter.swift */; };
+		CE1000000000000000000009 /* ConversationInteractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000009 /* ConversationInteractor.swift */; };
+		CE1000000000000000000002 /* ConversationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000002 /* ConversationView.swift */; };
+		CE1000000000000000000003 /* ConversationRoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000003 /* ConversationRoom.swift */; };
+		CE1000000000000000000004 /* ConversationSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000004 /* ConversationSummary.swift */; };
+		CE1000000000000000000005 /* ConversationVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000005 /* ConversationVoice.swift */; };
+		CE1000000000000000000006 /* FirebaseConversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000006 /* FirebaseConversation.swift */; };
+		CE1000000000000000000007 /* ConversationPracticeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000007 /* ConversationPracticeTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -102,6 +111,15 @@
 		F70000000000000000000001 /* HomeModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeModule.swift; sourceTree = "<group>"; };
 		F70000000000000000000002 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		F70000000000000000000003 /* ModuleCarousel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleCarousel.swift; sourceTree = "<group>"; };
+		CE2000000000000000000001 /* ConversationScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationScene.swift; sourceTree = "<group>"; };
+		CE2000000000000000000008 /* ConversationPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationPresenter.swift; sourceTree = "<group>"; };
+		CE2000000000000000000009 /* ConversationInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationInteractor.swift; sourceTree = "<group>"; };
+		CE2000000000000000000002 /* ConversationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationView.swift; sourceTree = "<group>"; };
+		CE2000000000000000000003 /* ConversationRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationRoom.swift; sourceTree = "<group>"; };
+		CE2000000000000000000004 /* ConversationSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationSummary.swift; sourceTree = "<group>"; };
+		CE2000000000000000000005 /* ConversationVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationVoice.swift; sourceTree = "<group>"; };
+		CE2000000000000000000006 /* FirebaseConversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseConversation.swift; sourceTree = "<group>"; };
+		CE2000000000000000000007 /* ConversationPracticeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationPracticeTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -160,6 +178,7 @@
 				A20000000000000000000010 /* Assets.xcassets */,
 				F30000000000000000000001 /* App */,
 				B93000000000000000000001 /* Appearance */,
+				CE3000000000000000000001 /* Conversation */,
 				F30000000000000000000004 /* Home */,
 				F30000000000000000000002 /* Profile */,
 				F30000000000000000000003 /* Core */,
@@ -173,6 +192,7 @@
 				A05048EA30D3721B00572135 /* EmailAuthVIPTests.swift */,
 				A20000000000000000000003 /* AppServicesTests.swift */,
 				B92000000000000000000008 /* AppearanceTests.swift */,
+				CE2000000000000000000007 /* ConversationPracticeTests.swift */,
 				F70000000000000000000004 /* HomeModuleTests.swift */,
 				F20000000000000000000004 /* ProfileSessionTests.swift */,
 				F20000000000000000000006 /* AccountDeletionCoordinatorTests.swift */,
@@ -253,10 +273,26 @@
 			children = (
 				A05048DC30D363FF00572135 /* AuthSession.swift */,
 				A05048DE30D3644000572135 /* FirebaseAuthenticationClient.swift */,
+				CE2000000000000000000006 /* FirebaseConversation.swift */,
 				F20000000000000000000002 /* AccountProfileService.swift */,
 				F20000000000000000000005 /* AccountDeletionCoordinator.swift */,
 			);
 			path = Core;
+			sourceTree = "<group>";
+		};
+		CE3000000000000000000001 /* Conversation */ = {
+			isa = PBXGroup;
+			children = (
+				CE2000000000000000000001 /* ConversationScene.swift */,
+				CE2000000000000000000008 /* ConversationPresenter.swift */,
+				CE2000000000000000000009 /* ConversationInteractor.swift */,
+				CE2000000000000000000002 /* ConversationView.swift */,
+				CE2000000000000000000003 /* ConversationRoom.swift */,
+				CE2000000000000000000004 /* ConversationSummary.swift */,
+				CE2000000000000000000005 /* ConversationVoice.swift */,
+			);
+			name = Conversation;
+			path = Features/Conversation;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -393,6 +429,14 @@
 				B91000000000000000000005 /* FlueraPresentation.swift in Sources */,
 				B91000000000000000000006 /* GlassToasts.swift in Sources */,
 				B91000000000000000000007 /* ThemePicker.swift in Sources */,
+				CE1000000000000000000001 /* ConversationScene.swift in Sources */,
+				CE1000000000000000000008 /* ConversationPresenter.swift in Sources */,
+				CE1000000000000000000009 /* ConversationInteractor.swift in Sources */,
+				CE1000000000000000000002 /* ConversationView.swift in Sources */,
+				CE1000000000000000000003 /* ConversationRoom.swift in Sources */,
+				CE1000000000000000000004 /* ConversationSummary.swift in Sources */,
+				CE1000000000000000000005 /* ConversationVoice.swift in Sources */,
+				CE1000000000000000000006 /* FirebaseConversation.swift in Sources */,
 				F60000000000000000000001 /* HomeModule.swift in Sources */,
 				F60000000000000000000002 /* HomeView.swift in Sources */,
 				F60000000000000000000003 /* ModuleCarousel.swift in Sources */,
@@ -408,6 +452,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B91000000000000000000008 /* AppearanceTests.swift in Sources */,
+				CE1000000000000000000007 /* ConversationPracticeTests.swift in Sources */,
 				F60000000000000000000004 /* HomeModuleTests.swift in Sources */,
 				F10000000000000000000004 /* ProfileSessionTests.swift in Sources */,
 				F10000000000000000000006 /* AccountDeletionCoordinatorTests.swift in Sources */,

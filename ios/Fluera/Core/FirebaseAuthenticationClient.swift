@@ -1,3 +1,4 @@
+import LearningData
 import UIKit
 import FirebaseCore
 import FirebaseAuth
@@ -226,6 +227,7 @@ final class FirebaseIdentityDeletion: AccountIdentityDeleting {
                 else { continuation.resume() }
             }
         }
+        ConversationHistory(uid: user.uid).clear()
         GIDSignIn.sharedInstance.signOut()
     }
 }

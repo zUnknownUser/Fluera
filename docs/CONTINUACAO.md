@@ -9,11 +9,25 @@ O backend de contas foi publicado em `master` no commit `b046e26`. A migração 
 | Repositório | Esta revisão inclui o backend de contas e o iOS reorganizado | Configurações locais e credenciais não são versionadas; as integrações reais ainda precisam de validação |
 | Railway | Serviço ativo. `GET /ready` respondeu 200 e `GET /v1/account` sem token respondeu 401 | Os retornos confirmam prontidão e recusa sem token. Falta testar o acesso ao perfil com uma identidade real |
 | PostgreSQL | Migração `002_accounts.sql` aplicada no Railway. O deploy `7761f635` registrou `db.migration` com `version=2` e `applied=1`. O deploy `410f79bb` registrou `version=2` e `applied=0` | A segunda execução manteve a [versão 2](BANCO.md#versão-2-confirmada-no-railway) sem aplicar novas migrações |
-| iOS | Esta revisão inclui a Home, o Perfil e as opções de aparência. O app está configurado para usar o Railway | Os testes locais usam dublês para perfil e autenticação. Os cinco módulos abrem prévias |
+| iOS | Esta revisão inclui a Home, o Perfil e as opções de aparência. O app está configurado para usar o Railway | Os testes locais usam dublês para perfil e autenticação. Conversação tem um cenário de aeroporto. Os demais módulos abrem prévias |
+
+## Conversação
+
+Em 17/12/2026, `origin/master` recebeu a rota de texto `POST /v1/conversation/turn` em `548ab9f`. A CI passou. No Railway, a prontidão respondeu 200 e o POST de texto com JSON válido e sem token respondeu 401. Naquela revisão, a rota de voz ainda estava ausente e um GET para o caminho de voz recebeu 404.
+
+**Revisão de voz e iOS em `master`, baseada em `548ab9f`.** O trabalho iniciado em `617e0ae` foi conciliado com a publicação de texto. Esta revisão adiciona `POST /v1/conversation/voice`, o cliente iOS, a configuração do Compose e os testes. A OpenAI produz o diálogo e a avaliação. A ElevenLabs sintetiza as novas falas com a voz Lucy. As 12 gravações incluídas no app foram geradas separadamente. Ouvir a abertura não confirma a síntese no Railway.
+
+- A [prática no iOS](XCODE.md#conversação) oferece **Você perdeu seu voo**, a variante com o voo direto lotado, conversa livre, prática guiada offline, ajuda progressiva, avaliação, repetição de um trecho e progresso por habilidade neste dispositivo. O backend não grava falas nem exige nova migração.
+- Em Docker local, passaram 28 testes unitários da API com 305 asserções e 8 de integração com 75 asserções. A integração inclui Jetty e PostgreSQL descartável. Firebase e os provedores de texto e voz foram simulados.
+- No macOS 27.2.1 arm64 com Xcode 27.0, os 26 testes do pacote Swift passaram em Debug e Release. A verificação de referências do Xcode passou. O teste isolado de recusa de redirecionamento excedeu o prazo e uma repetição foi interrompida antes da correção do transporte. Ambas as suítes finais incluem a verificação corrigida.
+- No iPhone 16 simulado com iOS 27.0, o scheme `FlueraIntegration` passou nos 36 testes, sem ignorados. A suíte conferiu a leitura dos 12 WAV, a abertura sem nova síntese e a seleção da voz feminina de reserva. O teste `testRunningAPIAndDatabase` executou e passou com as sondas de saúde, prontidão e versão na origem configurada. Uma compilação intermediária falhou por isolamento do usuário do Firebase no Swift 6. A composição foi corrigida antes da rodada final. O teste do progresso por conta passou do app para o pacote Swift junto com a implementação de persistência.
+- A interface foi testada em um app temporário com falas simuladas. O roteiro exerceu as duas variantes, a repetição com a sugestão, o progresso, o treino isolado, a legenda, as pistas, o erro de rede com texto preservado e a repetição lenta de um WAV de teste. Os processos de teste suspensos à espera do depurador precisaram ser retomados. O Xcode alertou sobre a ativação do áudio na thread principal. Após mover a preparação e os controles do player para a fila de áudio, o teste específico de repetição, pausa, retomada e interrupção pelo teclado passou sem esse aviso.
+
+Após o deploy, verifique as duas rotas com os exemplos do [guia do Railway](RAILWAY.md). A validação com Firebase, OpenAI e ElevenLabs reais exige uma conta de teste autorizada. Siga o [roteiro de Conversação](XCODE.md#conversação) e confira uma resposta inédita, microfone, transcrição, interrupções, naturalidade e latência em aparelho físico.
 
 ## Home do iOS
 
-Na entrega de 17/12/2026, baseada em `3345ffd` de `master`, a sessão autenticada abre a [Home](XCODE.md#login-home-e-perfil). O cabeçalho leva ao Perfil. A seção **Próximo passo** reflete o estado do perfil, e o carrossel destaca um dos cinco módulos por vez. As atividades internas ficam para outra etapa.
+Na entrega de 17/12/2026, baseada em `3345ffd` de `master`, a sessão autenticada abre a [Home](XCODE.md#login-home-e-perfil). O cabeçalho leva ao Perfil. A seção **Próximo passo** reflete o estado do perfil, e o carrossel destaca um dos cinco módulos por vez. Naquela entrega, os cinco módulos ainda eram prévias.
 
 A interface ganhou abertura animada, avisos de sucesso em vidro, temas Claro, Escuro e Sistema, seis ícones e confirmação por pressão prolongada para excluir o perfil ou a conta. As preferências são locais. Consulte o [roteiro de aparência e confirmações](XCODE.md#aparência-e-confirmações).
 

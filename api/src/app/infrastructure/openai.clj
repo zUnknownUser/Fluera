@@ -64,8 +64,11 @@ fits that turn. Do not claim to hear pronunciation or infer personal details.")
     (try
       ;; Incluir o recebimento do corpo no prazo total.
       (let [^HttpResponse response (.get pending 7 TimeUnit/SECONDS)]
-        (when (= 200 (.statusCode response))
-          (json/read-value (.body response))))
+        (case (.statusCode response)
+          200 (json/read-value (.body response))
+          (401 403) :provider-auth
+          429 :provider-limit
+          :provider-error))
       (finally
         (.cancel pending true)))))
 
@@ -87,19 +90,26 @@ fits that turn. Do not claim to hear pronunciation or infer personal details.")
       (.connectTimeout (Duration/ofSeconds 2))
       (.build)))
 
-(defn service [env]
-  (let [key (some #(not-empty (str/trim (or (get env %) "")))
-                  ["OPENAI_API_KEY" "OPEN_AI_KEY" "open_ai_key"])
-        model (or (not-empty (str/trim (get env "OPENAI_MODEL" ""))) "gpt-5.4-mini")
-        http (delay (client))
+(defn- service [key model]
+  (let [http (delay (client))
         assess! (fn [payload]
                   (try
-                    (assessment (send! @http key (request-body model payload)))
-                    (catch InterruptedException _ (.interrupt (Thread/currentThread)) nil)
+                    (let [result (send! @http key (request-body model payload))]
+                      (if (keyword? result) result (assessment result)))
+                    (catch InterruptedException _
+                      (.interrupt (Thread/currentThread))
+                      :provider-error)
                     ;; Não propagar texto, cabeçalhos ou exceções do provedor.
-                    (catch Exception _ nil)))]
+                    (catch Exception _ :provider-error)))]
     {:assess! (when key (quota/limit assess! #(.getEpochSecond (Instant/now))))
      :close! (fn []
                ;; O HttpClient passou a implementar AutoCloseable no JDK 21.
                (when (and (realized? http) (instance? AutoCloseable @http))
                  (.close ^AutoCloseable @http)))}))
+
+(defn factory [env]
+  ;; Só a função entra na configuração do Integrant. Cada início cria um cliente e cotas próprios.
+  (let [key (some #(not-empty (str/trim (or (get env %) "")))
+                  ["OPENAI_API_KEY" "OPEN_AI_KEY" "open_ai_key"])
+        model (or (not-empty (str/trim (get env "OPENAI_MODEL" ""))) "gpt-5.4-mini")]
+    #(service key model)))

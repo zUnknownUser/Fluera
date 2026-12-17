@@ -1,5 +1,6 @@
 (ns app.infrastructure.http.contract
   (:require [app.modules.conversation :as conversation]
+            [app.infrastructure.wav :as wav]
             [malli.core :as m]))
 
 ;; Validadores construídos uma vez, fora do caminho de cada requisição.
@@ -18,7 +19,8 @@
    "/ready" (m/validator [:map {:closed true} [:status [:= "ready"]]])
    "/v1/system/info" (m/validator [:map {:closed true} [:apiVersion [:= "v1"]]])
    "/v1/account" (m/validator [:map {:closed true} [:firebaseUid string?] [:displayName string?]])
-   "/v1/conversation/turn" conversation/valid-response?})
+   "/v1/conversation/turn" conversation/valid-response?
+   "/v1/conversation/voice" wav/valid?})
 
 (def errors
   {400 "invalid_request"

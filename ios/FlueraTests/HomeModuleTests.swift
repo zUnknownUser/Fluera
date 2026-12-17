@@ -26,7 +26,7 @@ final class HomeModuleTests: XCTestCase {
         XCTAssertEqual(HomeNextStep.resolve(loaded: false, hasProfile: false, hasError: false), .loading)
         XCTAssertEqual(HomeNextStep.resolve(loaded: false, hasProfile: false, hasError: true), .profileUnavailable)
         XCTAssertEqual(HomeNextStep.resolve(loaded: true, hasProfile: false, hasError: false), .createProfile)
-        XCTAssertEqual(HomeNextStep.resolve(loaded: true, hasProfile: true, hasError: false), .previewConversation)
-        XCTAssertEqual(HomeNextStep.resolve(loaded: true, hasProfile: true, hasError: true), .previewConversation)
+        XCTAssertEqual(HomeNextStep.resolve(loaded: true, hasProfile: true, hasError: false), .startConversation)
+        XCTAssertEqual(HomeNextStep.resolve(loaded: true, hasProfile: true, hasError: true), .startConversation)
     }
 }

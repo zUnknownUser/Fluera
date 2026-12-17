@@ -101,14 +101,14 @@
         calls (atom [])
         text {"type" "output_text" "text" (json/write-value-as-string assessment)}
         result (atom (response text))
-        service (openai/service {"OPENAI_API_KEY" "  " "open_ai_key" "fixture"})
+        service ((openai/factory {"OPENAI_API_KEY" "  " "open_ai_key" "fixture"}))
         call (handler logs (:assess! service))]
     (try
       (with-redefs [openai/send! (fn [_ key payload]
                                    (is (= "fixture" key))
                                    (swap! calls conj payload)
                                    (if (instance? Exception @result) (throw @result) @result))]
-        (is (nil? (:assess! (openai/service {}))))
+        (is (nil? (:assess! ((openai/factory {})))))
         (is (= 200 (:status (call (http request)))))
         (is (= 200 (:status (call (http (assoc request "variant" "challenge"))))))
         (let [[standard challenge] @calls]
@@ -127,6 +127,8 @@
                          (Exception. "private-error") nil]]
           (reset! result failure)
           (is (= 503 (:status (call (http request))))))
+        (is (some #(= "provider_error" (:reason %)) @logs))
+        (is (some #(= "invalid_output" (:reason %)) @logs))
         (is (not (re-find #"private-error|fixture|private-uid|Bearer|Heathrow" (pr-str @logs)))))
       (finally ((:close! service))))))
 

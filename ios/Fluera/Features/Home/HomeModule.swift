@@ -26,7 +26,7 @@ enum HomeModule: CaseIterable, Hashable {
     var summary: String {
         switch self {
         case .conversation:
-            "Pratique inglês por voz com IA em situações do dia a dia, de um pedido no café a uma entrevista de emprego."
+            "Pratique inglês no aeroporto com Maya, por voz ou por texto."
         case .stories:
             "Entre em uma história em inglês. Suas respostas e escolhas decidem o que acontece a seguir."
         case .widgets:

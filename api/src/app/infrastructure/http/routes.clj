@@ -4,6 +4,7 @@
             [app.infrastructure.http.account :as account]
             [app.infrastructure.http.authenticated :as authenticated]
             [app.infrastructure.http.middleware :as middleware]
+            [app.infrastructure.wav :as wav]
             [app.modules.conversation :as conversation]
             [reitit.ring :as ring]))
 
@@ -19,23 +20,42 @@
         (ok body)
         (contract/failure request 503)))))
 
-(defn- conversation-handler [{:keys [verify-uid assess!]}]
+(defn- conversation-handler [{:keys [verify-uid assess! emit!]}]
   (authenticated/handler
    verify-uid
    (fn [request uid]
      (let [payload (:payload request)
-           assessment (when assess! (assess! uid payload))]
+           assessment (if assess! (assess! uid payload) :not-configured)]
        (if (= :rate-limited assessment)
          (contract/failure request 429)
          (if-let [body (conversation/result payload assessment)]
            (ok body)
-           (contract/failure request 503)))))))
+           (do
+             (emit! {:event "conversation.unavailable" :level "warn" :requestId (:request-id request)
+                     :reason (case assessment
+                               :not-configured "not_configured"
+                               :provider-auth "provider_auth"
+                               :provider-limit "provider_limit"
+                               :provider-error "provider_error"
+                               "invalid_output")})
+             (contract/failure request 503))))))))
+
+(defn- voice-handler [{:keys [verify-uid speak!]}]
+  (authenticated/handler
+   verify-uid
+   (fn [request uid]
+     (let [audio (when speak! (speak! uid (get-in request [:payload "text"])))]
+       (cond
+         (= :rate-limited audio) (contract/failure request 429)
+         (wav/valid? audio) (ok audio)
+         :else (contract/failure request 503))))))
 
 (defn handler [{:keys [probe! pool-stats] :as dependencies}]
   (let [account-handler (account/handler dependencies)
         router (ring/router
                 [["/v1/account" {:get account-handler :post account-handler :put account-handler :delete account-handler}]
                  ["/v1/conversation/turn" {:post (conversation-handler dependencies)}]
+                 ["/v1/conversation/voice" {:post (voice-handler dependencies)}]
                  ["/health" {:get (fn [_] (ok (system/health)))}]
                  ["/ready" {:get (ready-handler probe! pool-stats)}]
                  ["/v1/system/info" {:get (fn [_] (ok (system/info)))}]]
