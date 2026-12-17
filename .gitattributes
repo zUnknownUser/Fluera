@@ -1,0 +1,9 @@
+* text=auto
+*.sql text eol=lf
+*.clj text eol=lf
+*.edn text eol=lf
+*.sh text eol=lf
+*.swift text eol=lf
+*.pbxproj text eol=lf
+*.xcscheme text eol=lf
+Dockerfile text eol=lf

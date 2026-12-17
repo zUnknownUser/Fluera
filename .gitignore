@@ -1,0 +1,27 @@
+# Configuração e credenciais locais
+.env
+.env.*
+!.env.example
+**/Local.xcconfig
+*.p12
+*.mobileprovision
+
+# Xcode e SwiftPM
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+.build/
+.swiftpm/
+*.xcresult
+
+# JVM e ferramentas de teste
+.cpcache/
+.clj-kondo/.cache/
+.lsp/
+target/
+*.log
+__pycache__/
+.venv/
+*.pyc
+/dist/
