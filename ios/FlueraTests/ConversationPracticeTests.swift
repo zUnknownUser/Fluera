@@ -28,28 +28,63 @@ final class ConversationPracticeTests: XCTestCase {
         await Task.yield()
     }
 
-    func testLocalMayaUsesOnlyFemaleEnglishVoices() throws {
-        let voices = AVSpeechSynthesisVoice.speechVoices()
-        XCTAssertNil(MayaSpeech.select(from: voices.filter { $0.gender != .female }))
-        XCTAssertNil(MayaSpeech.select(from: voices.filter { !$0.language.hasPrefix("en-") }))
-        let candidates = voices.filter { $0.language != "en-GB" }
-        let eligible = candidates.filter {
-            $0.gender == .female && $0.language.hasPrefix("en-")
-                && $0.voiceTraits.isDisjoint(with: [.isPersonalVoice, .isNoveltyVoice])
-        }
-        guard !eligible.isEmpty else {
-            XCTAssertNil(MayaSpeech.select(from: candidates))
-            return
-        }
-        let voice = try XCTUnwrap(MayaSpeech.select(from: candidates))
-        XCTAssertTrue(eligible.contains(voice))
-        let line = "Good afternoon! Where are you headed?"
-        let normal = MayaSpeech.utterance(line, voice: voice, slowly: false)
-        let slower = MayaSpeech.utterance(line, voice: voice, slowly: true)
-        XCTAssertEqual(normal.speechString, line)
-        XCTAssertEqual(normal.voice?.identifier, voice.identifier)
-        XCTAssertEqual(slower.voice?.identifier, voice.identifier)
-        XCTAssertLessThan(slower.rate, normal.rate)
+    func testFailedSpeechRetriesAudioOnlyAndCachesRecovery() async throws {
+        let voice = ConversationVoice()
+        defer { voice.cleanup() }
+        let clip = try XCTUnwrap(MayaSpeech.recording(for: FlightPhrase.direct.text))
+        let line = "Your next flight arrives at seven. Would that work?"
+        var turns = 0
+        var spoken: [String] = []
+        let scene = ConversationScene(access: .init(
+            send: { _ in
+                turns += 1
+                return ConversationReply(
+                    reply: line, completed: false, skills: [.explain],
+                    hint: "Informe seu horário.", starter: "I need to", example: "I need to arrive before six.",
+                    feedback: .init(index: 0, strength: "Você explicou o problema.",
+                                    improvement: "Informe o destino.", alternative: "I missed my flight to Edinburgh.")
+                )
+            },
+            synthesize: { text in
+                spoken.append(text)
+                if spoken.count == 1 { throw ConversationFailure.unavailable }
+                return clip
+            }
+        ))
+        scene.interactor.begin(.live, variant: .standard)
+        voice.synthesize = scene.interactor.synthesizer
+        let accepted = await scene.interactor.submit("I missed my flight.")
+        XCTAssertTrue(accepted)
+        await voice.speak(scene.presenter.attempt.session.maya)?.value
+        XCTAssertNotNil(voice.speechError)
+        XCTAssertFalse(voice.isSpeaking)
+        XCTAssertFalse(voice.isLoadingVoice)
+        XCTAssertEqual(spoken, [line])
+        XCTAssertEqual(scene.presenter.attempt.session.maya, line)
+
+        await voice.retrySpeech()?.value
+        XCTAssertNil(voice.speechError)
+        XCTAssertTrue(voice.isSpeaking)
+        XCTAssertNil(voice.retrySpeech())
+        await voice.speak(line, slowly: true)?.value
+        XCTAssertEqual(spoken, [line, line])
+        XCTAssertEqual(turns, 1)
+        XCTAssertEqual(scene.presenter.attempt.session.turns.count, 1)
+    }
+
+    func testUnavailableOrInvalidAudioLeavesSpeechSilentAndCanBeDiscarded() async {
+        let voice = ConversationVoice()
+        await voice.speak("Where are you going?")?.value
+        XCTAssertNotNil(voice.speechError)
+        XCTAssertFalse(voice.isSpeaking)
+        voice.synthesize = { _ in Data() }
+        await voice.retrySpeech()?.value
+        XCTAssertNotNil(voice.speechError)
+        XCTAssertFalse(voice.isSpeaking)
+        XCTAssertFalse(voice.isLoadingVoice)
+        voice.cleanup()
+        XCTAssertNil(voice.speechError)
+        XCTAssertNil(voice.retrySpeech())
     }
 
     func testArtworkAndVoicePermissions() throws {
@@ -134,7 +169,8 @@ final class ConversationPracticeTests: XCTestCase {
         await Task.yield()
         XCTAssertFalse(voice.isLoadingVoice)
         XCTAssertFalse(voice.isSpeaking)
-        XCTAssertFalse(voice.isUsingLocalVoice)
+        XCTAssertNil(voice.speechError)
+        XCTAssertNil(voice.retrySpeech())
     }
 
     func testLateReplyCannotEnterAnotherAttempt() async {

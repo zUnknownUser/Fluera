@@ -12,7 +12,9 @@ A API e o PostgreSQL estão ativos no Railway. O backend com CRUD de conta e a m
 | `GET /v1/account` sem token | HTTP 401 | Recusa de uma requisição sem autenticação |
 | `POST /v1/conversation/turn` com JSON válido e sem token em 17/12/2026 | HTTP 401 | A rota publicada exige autenticação. A resposta do provedor não foi exercitada |
 
-O commit `548ab9f` introduziu a conversa por texto. A [rota de voz](../api/README.md#voz-de-maya) usa o mesmo serviço e tem configuração independente. Para verificar um deploy, envie o exemplo de cada rota sem token e espere 401. Para confirmar a síntese, use uma conta de teste autorizada e confira o WAV de uma frase inédita. A abertura do app usa uma gravação local. Consulte [Continuação](CONTINUACAO.md#conversação) para os resultados. A autenticação com um token real e o CRUD de ponta a ponta seguem sem validação. Não é preciso reaplicar a 002 ou recriar os serviços para verificar o login.
+O commit `548ab9f` introduziu a conversa por texto. A [rota de voz](../api/README.md#voz-de-maya) usa o mesmo serviço e tem configuração independente. Para verificar um deploy, envie o exemplo de cada rota sem token e espere 401. Para confirmar a síntese, use uma conta de teste autorizada e confira o WAV de uma frase inédita. A abertura do app usa uma gravação local. Consulte [Continuação](CONTINUACAO.md#conversação) para os resultados. O CRUD de conta de ponta a ponta segue sem validação. Não é preciso reaplicar a 002 ou recriar os serviços para verificar o login.
+
+Quando o turno retorna 200 e a voz retorna 503, procure `voice.unavailable` pelo identificador da requisição. A categoria `payment_required` corresponde a HTTP 402 da ElevenLabs. Confira o acesso da conta à biblioteca e os créditos do provedor. Outras categorias distinguem falta de configuração, autenticação do provedor, acesso, voz ausente, limites e áudio inválido. Não registre cabeçalhos, transcrições ou o corpo de erro externo.
 
 ## Imagem da API
 

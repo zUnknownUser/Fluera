@@ -40,15 +40,27 @@
                                "invalid_output")})
              (contract/failure request 503))))))))
 
-(defn- voice-handler [{:keys [verify-uid speak!]}]
+(defn- voice-handler [{:keys [verify-uid speak! emit!]}]
   (authenticated/handler
    verify-uid
    (fn [request uid]
-     (let [audio (when speak! (speak! uid (get-in request [:payload "text"])))]
+     (let [audio (if speak! (speak! uid (get-in request [:payload "text"])) :not-configured)]
        (cond
          (= :rate-limited audio) (contract/failure request 429)
          (wav/valid? audio) (ok audio)
-         :else (contract/failure request 503))))))
+         :else
+         (do
+           (emit! {:event "voice.unavailable" :level "warn" :requestId (:request-id request)
+                   :reason (case audio
+                             :not-configured "not_configured"
+                             :provider-auth "provider_auth"
+                             :payment-required "payment_required"
+                             :provider-access "provider_access"
+                             :voice-not-found "voice_not_found"
+                             :provider-limit "provider_limit"
+                             :provider-error "provider_error"
+                             "invalid_audio")})
+           (contract/failure request 503)))))))
 
 (defn handler [{:keys [probe! pool-stats] :as dependencies}]
   (let [account-handler (account/handler dependencies)

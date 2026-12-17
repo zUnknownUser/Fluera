@@ -72,7 +72,7 @@
           (.sendResponseHeaders exchange status 0)
           (.write (.getResponseBody exchange) ^bytes bytes))))))
 
-(defn- verify-voice [^HttpClient client port calls output]
+(defn- verify-voice [^HttpClient client port calls output events]
   (let [url (URI. (str "http://127.0.0.1:" port "/v1/conversation/voice"))
         body (json/write-value-as-bytes {:text "How can I help?"})
         request (-> (HttpRequest/newBuilder url)
@@ -96,14 +96,19 @@
     (is (= {"text" "How can I help?" "model_id" "eleven_flash_v2_5" "language_code" "en"
             "voice_settings" {"speed" 0.96 "stability" 0.48 "similarity_boost" 0.8 "use_speaker_boost" true}}
            payload))
-    (doseq [bad [[403 "application/json" (.getBytes "private-error" "UTF-8")]
+    (doseq [bad [[402 "application/json" (json/write-value-as-bytes
+                                          {:detail {:code "paid_plan_required" :message "private-error"}})]
+                 [403 "application/json" (.getBytes "private-error" "UTF-8")]
                  [200 "application/json" (.getBytes "private-body" "UTF-8")]
                  [200 "audio/pcm" (byte-array 3)]]]
       (reset! output bad)
       (let [failure (.send client request (HttpResponse$BodyHandlers/ofString))]
         (is (= 503 (.statusCode failure)))
         (is (= "not_ready" (get (json/read-value (.body failure)) "code")))
-        (is (not (str/includes? (.body failure) "private")))))))
+        (is (not (str/includes? (.body failure) "private")))))
+    (is (= ["payment_required" "provider_access" "invalid_audio" "invalid_audio"]
+           (mapv :reason (filter #(= "voice.unavailable" (:event %)) @events))))
+    (is (not (re-find #"private-|voice-fixture|How can I help|test-user" (pr-str @events))))))
 
 (deftest conversation-over-http-with-local-provider
   (let [path "/v1/conversation/turn"
@@ -115,6 +120,7 @@
                                "API_HOST" "127.0.0.1" "OPEN_AI_KEY" "fixture"
                                "ELEVENLABS_API_KEY" "voice-fixture"})
         calls (atom [])
+        events (atom [])
         voice-calls (atom [])
         voice-output (atom [200 "audio/pcm;rate=24000" (byte-array [1 2 3 4])])
         stub (HttpServer/create (InetSocketAddress. "127.0.0.1" 0) 0)
@@ -126,7 +132,9 @@
       (with-redefs [openai/responses-uri endpoint
                     elevenlabs/origin (.resolve endpoint "/")
                     firebase/service (fn [_] {:verify-uid (constantly "test-user") :close! (fn [])})]
-        (let [instance (system/start! (assoc-in config [::system/server :options :port] 0))
+        (let [instance (system/start! (-> config
+                                         (assoc-in [::system/handler :emit!] #(swap! events conj %))
+                                         (assoc-in [::system/server :options :port] 0)))
               url (URI. (str "http://127.0.0.1:" (system/port instance) path))
               client (HttpClient/newHttpClient)
               send (fn [authorized?]
@@ -149,7 +157,7 @@
               (is (= (get body "turns") (json/read-value (get data "input"))))
               (is (false? (get data "store"))))
             (is (empty? @voice-calls))
-            (verify-voice client (system/port instance) voice-calls voice-output)
+            (verify-voice client (system/port instance) voice-calls voice-output events)
             (is (= 1 (count @calls)))
             (finally (system/halt! instance)))))
       (finally (.stop stub 0)))))

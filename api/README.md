@@ -38,7 +38,7 @@ O servidor usa a [síntese de voz da ElevenLabs](https://elevenlabs.io/docs/api-
 Configure as credenciais **somente no ambiente do servidor**. O Compose as repassa apenas ao serviço `api`. Não registre valores ou tokens.
 
 - **Conversação e avaliação.** A API seleciona o primeiro valor não vazio de `OPENAI_API_KEY`, `OPEN_AI_KEY` ou `open_ai_key`. A opção `OPENAI_MODEL` substitui o padrão [gpt-5.4-mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) por um modelo compatível com [saída estruturada](https://developers.openai.com/api/docs/guides/structured-outputs).
-- **Voz.** A API usa `ELEVENLABS_API_KEY` de uma conta com acesso à voz Lucy e à síntese de fala. Sem essa configuração, a rota de voz autenticada devolve 503. A conversa pela OpenAI continua independente.
+- **Voz.** A API usa `ELEVENLABS_API_KEY` de uma conta com acesso à voz Lucy e à síntese de fala. Sem essa configuração, a rota de voz autenticada devolve 503. A conversa pela OpenAI continua independente. A Lucy é uma voz da biblioteca. O [plano da ElevenAPI](https://elevenlabs.io/pricing/api) da conta da chave deve permitir o uso da Voice Library pela API. A reprodução das gravações do app independe dessa permissão.
 
 O servidor envia as falas em texto e os níveis de ajuda à OpenAI com `store: false`. A ElevenLabs recebe apenas o texto a ler e os parâmetros de síntese. Nenhum dos dois recebe UID, token Firebase ou gravações do aluno. O backend do Fluera não persiste a transcrição nem o áudio. Aplicam-se as regras de retenção de cada provedor. O histórico fornecido pelo cliente orienta a prática e não constitui um registro verificado de desempenho.
 

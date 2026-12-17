@@ -36,10 +36,8 @@ struct ConversationSummary: View {
                         Spacer()
                         Button("Cancelar") { voice.stop() }
                     }
-                } else if voice.isUsingLocalVoice {
-                    Text("Voz do iPhone · áudio da Maya indisponível")
-                        .font(.footnote).foregroundStyle(.secondary)
                 }
+                SpeechRetry(voice: voice)
                 if let feedback = session.feedback {
                     passage(feedback)
                 }

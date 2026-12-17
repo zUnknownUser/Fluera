@@ -23,6 +23,8 @@ A [rota de voz](../api/README.md#voz-de-maya) recebe uma fala de cada vez. O ser
 
 A resposta da ElevenLabs contém PCM bruto. O adaptador exige HTTP 200 e tipo de mídia compatível. Controla o tamanho anunciado e o tamanho recebido em blocos, inclusive sem `Content-Length`. O servidor descarta dados vazios, amostras incompletas, corpos acima do limite ou falhas de transporte. O áudio válido ganha um cabeçalho WAV no servidor. O middleware valida a resposta binária e mantém os erros em JSON. A síntese não devolve transcrição para comparar com a legenda.
 
+Em caso de falha após a autenticação, o servidor registra `voice.unavailable` com o identificador da requisição e uma categoria predefinida. O corpo de erro da ElevenLabs é descartado. O app recebe o erro padrão de indisponibilidade, sem dados do provedor. Consulte o [diagnóstico no Railway](RAILWAY.md#estado-do-serviço).
+
 ## Caminho de uma requisição de diagnóstico
 
 ```mermaid

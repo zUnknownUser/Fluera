@@ -1,6 +1,6 @@
 # Fluera · Estado da entrega e próximos passos
 
-O backend de contas foi publicado em `master` no commit `b046e26`. A migração 002 foi aplicada no Railway. O iOS reorganizado foi publicado em `3345ffd`. **A autenticação real e o CRUD de ponta a ponta ainda não foram validados.**
+O backend de contas foi publicado em `master` no commit `b046e26`. A migração 002 foi aplicada no Railway. O iOS reorganizado foi publicado em `3345ffd`. **O login de ponta a ponta e o CRUD de conta ainda não foram validados.**
 
 ## O que está disponível
 
@@ -23,7 +23,13 @@ Em 17/12/2026, `origin/master` recebeu a rota de texto `POST /v1/conversation/tu
 - No iPhone 16 simulado com iOS 27.0, o scheme `FlueraIntegration` passou nos 36 testes, sem ignorados. A suíte conferiu a leitura dos 12 WAV, a abertura sem nova síntese e a seleção da voz feminina de reserva. O teste `testRunningAPIAndDatabase` executou e passou com as sondas de saúde, prontidão e versão na origem configurada. Uma compilação intermediária falhou por isolamento do usuário do Firebase no Swift 6. A composição foi corrigida antes da rodada final. O teste do progresso por conta passou do app para o pacote Swift junto com a implementação de persistência.
 - A interface foi testada em um app temporário com falas simuladas. O roteiro exerceu as duas variantes, a repetição com a sugestão, o progresso, o treino isolado, a legenda, as pistas, o erro de rede com texto preservado e a repetição lenta de um WAV de teste. Os processos de teste suspensos à espera do depurador precisaram ser retomados. O Xcode alertou sobre a ativação do áudio na thread principal. Após mover a preparação e os controles do player para a fila de áudio, o teste específico de repetição, pausa, retomada e interrupção pelo teclado passou sem esse aviso.
 
-Após o deploy, verifique as duas rotas com os exemplos do [guia do Railway](RAILWAY.md). A validação com Firebase, OpenAI e ElevenLabs reais exige uma conta de teste autorizada. Siga o [roteiro de Conversação](XCODE.md#conversação) e confira uma resposta inédita, microfone, transcrição, interrupções, naturalidade e latência em aparelho físico.
+### Continuidade da voz de Maya
+
+Em 17/12/2026, o commit `880bfcf` de `master` entrou em produção no deploy `c9d6513b`. O primeiro build da CI parou com HTTP 429 do Maven Central. A repetição passou e a implantação foi iniciada a partir do mesmo commit. O Railway respondeu 200 em `/ready` e 401 nas duas rotas de conversa sem token. Em seguida, houve dois turnos autenticados com HTTP 200 e duas solicitações de voz com 503. O diagnóstico com uma frase fictícia identificou HTTP 402 e `paid_plan_required` para a voz da biblioteca. Isso explica a mudança para a voz do sistema após a abertura.
+
+A correção baseada em `880bfcf` preserva a identidade da personagem e permite [repetir só o áudio](XCODE.md#conversação). O servidor registra a [categoria da falha](RAILWAY.md#estado-do-serviço) sem o conteúdo da conversa. No macOS, o scheme `FlueraIntegration` passou em 37 testes no iPhone 16 simulado, incluindo as sondas públicas e a recuperação com síntese simulada. Um teste de interface isolado também confirmou que a legenda oculta volta quando a síntese falha. Ao tentar de novo, foi possível ouvir, pausar e retomar a resposta. No Docker local passaram 28 testes unitários com 305 asserções e 8 de integração com 80 asserções, incluindo a resposta de pagamento exigido.
+
+Para confirmar a voz remota, confira o [acesso da conta à biblioteca](../api/README.md#configuração-e-limites) e teste duas respostas inéditas seguidas com uma sessão autorizada. Verifique HTTP 200 e a mesma voz nas duas falas. A abertura, as respostas de texto e os testes com dublês não confirmam essa síntese.
 
 ## Home do iOS
 

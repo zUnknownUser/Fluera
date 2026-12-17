@@ -70,13 +70,23 @@
   (try
     (let [pending (.sendAsync client (request key text) handler)]
       (try
-        (.body ^HttpResponse (.get pending 7 TimeUnit/SECONDS))
+        ;; Só transportar a categoria do erro. A mensagem do provedor pode
+        ;; conter dados da conta ou a fala enviada.
+        (let [^HttpResponse response (.get pending 7 TimeUnit/SECONDS)]
+          (case (.statusCode response)
+            200 (or (.body response) :invalid-audio)
+            401 :provider-auth
+            402 :payment-required
+            403 :provider-access
+            404 :voice-not-found
+            429 :provider-limit
+            :provider-error))
         (finally (.cancel pending true))))
     (catch InterruptedException _
       (.interrupt (Thread/currentThread))
-      nil)
+      :provider-error)
     ;; Não propagar erros do provedor que possam incluir o texto ou a credencial.
-    (catch Exception _ nil)))
+    (catch Exception _ :provider-error)))
 
 (defn- service [key]
   (let [http (delay (-> (HttpClient/newBuilder)

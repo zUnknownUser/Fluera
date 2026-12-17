@@ -129,7 +129,7 @@ struct ConversationRoom: View {
                     if let focus = practice.attempt.focus {
                         Text(focus.title).font(.subheadline.bold())
                     }
-                    if practice.captions || voiceOver || voice.error != nil {
+                    if practice.captions || voiceOver || voice.error != nil || voice.speechError != nil {
                         Text(practice.attempt.session.maya)
                             .font(.system(.title3, design: .rounded, weight: .semibold))
                             .multilineTextAlignment(.center)
@@ -137,10 +137,8 @@ struct ConversationRoom: View {
                             .padding(.horizontal, 8)
                     }
                     audioControls
-                    if voice.isUsingLocalVoice {
-                        Text("Voz do iPhone · áudio da Maya indisponível")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
+                    SpeechRetry(voice: voice)
+                        .disabled(capturing || practice.busy)
                     if let error = voice.error ?? practice.error {
                         VStack(spacing: 6) {
                             Text(error).font(.callout).multilineTextAlignment(.center)
@@ -155,7 +153,7 @@ struct ConversationRoom: View {
                         Text(rehearsal.improvement)
                             .font(.callout).multilineTextAlignment(.center)
                             .padding(.horizontal, 10)
-                    } else if isLive && !editing && practice.error == nil && voice.error == nil {
+                    } else if isLive && !editing && practice.error == nil && voice.error == nil && voice.speechError == nil {
                         Label("Edimburgo antes das 18h", systemImage: "airplane.arrival")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.secondary)
@@ -461,5 +459,24 @@ struct ConversationRoom: View {
         cancelPending()
         voice.cleanup()
         dismiss()
+    }
+}
+
+struct SpeechRetry: View {
+    @ObservedObject var voice: ConversationVoice
+
+    var body: some View {
+        if let message = voice.speechError {
+            VStack(spacing: 4) {
+                Text(message).font(.callout).multilineTextAlignment(.center)
+                Button("Tentar ouvir de novo", systemImage: "arrow.clockwise") {
+                    voice.retrySpeech()
+                }
+                .font(.subheadline.bold())
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("flight.audio.retry")
+            }
+            .frame(maxWidth: .infinity)
+        }
     }
 }

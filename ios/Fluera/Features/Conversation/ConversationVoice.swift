@@ -20,7 +20,8 @@ final class ConversationVoice: NSObject, ObservableObject {
     @Published var transcript = ""
     @Published var error: String?
     @Published private(set) var isPaused = false
-    @Published private(set) var isUsingLocalVoice = false
+    @Published private var failedSpeech: (line: Line, message: String)?
+    var speechError: String? { failedSpeech?.message }
     @Published private var phase = Phase.idle
     @Published private var draft: Data?
     @Published private var recordings: [Int: Data] = [:]
@@ -36,10 +37,8 @@ final class ConversationVoice: NSObject, ObservableObject {
     private static let audioQueue = DispatchQueue(label: "br.com.fluera.conversation.audio", qos: .userInitiated)
     private var audioSessionRequested = false
     private var interruptions: AnyCancellable?
-    private var synthesizer: AVSpeechSynthesizer?
-    private lazy var mayaVoice = MayaSpeech.select(from: AVSpeechSynthesisVoice.speechVoices())
-    private var remoteLine: Line?
-    private var voiceLoads: [String: Task<Data?, Never>] = [:]
+    private var playingLine: Line?
+    private var voiceLoads: [String: Task<Data, Error>] = [:]
     private var voiceCache: [(text: String, audio: Data)] = []
     private var player: AVAudioPlayer?
     private var recorder: AVAudioRecorder?
@@ -152,10 +151,17 @@ final class ConversationVoice: NSObject, ObservableObject {
         }
     }
 
-    func speak(_ text: String, slowly: Bool = false) {
+    @discardableResult
+    func speak(_ text: String, slowly: Bool = false) -> Task<Void, Never>? {
         let line = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !line.isEmpty else { return }
-        play(.maya(Line(text: line, slowly: slowly)))
+        guard !line.isEmpty else { return nil }
+        return play(.maya(Line(text: line, slowly: slowly)))
+    }
+
+    @discardableResult
+    func retrySpeech() -> Task<Void, Never>? {
+        guard let failedSpeech else { return nil }
+        return play(.maya(failedSpeech.line))
     }
 
     func hasAudio(for index: Int) -> Bool { recordings[index] != nil }
@@ -166,52 +172,64 @@ final class ConversationVoice: NSObject, ObservableObject {
         if let draft { play(.learner(draft)) }
     }
 
-    private func play(_ source: Playback) {
-        guard !isRecording, !isFinishing, !isPreparing else { return }
+    @discardableResult
+    private func play(_ source: Playback) -> Task<Void, Never>? {
+        guard !isRecording, !isFinishing, !isPreparing else { return nil }
         stop()
         error = nil
-        let loading: Task<Data?, Never>?
-        if case .maya(let line) = source, let audio = MayaSpeech.recording(for: line.text) {
-            // Um clipe do roteiro nunca depende de rede nem consome outra síntese.
-            loading = Task { audio }
-        } else if case .maya(let line) = source, let synthesize {
-            loading = loadVoice(for: line.text, using: synthesize)
-        } else {
-            loading = nil
+        let line: Line?
+        let loading: Task<Data, Error>
+        switch source {
+        case .maya(let speech):
+            failedSpeech = nil
+            line = speech
+            loading = loadVoice(for: speech.text)
+        case .learner(let recording):
+            line = nil
+            loading = Task { recording }
         }
         pending = Task { [weak self] in
-            let audio = await loading?.value
-            guard let self, !Task.isCancelled else { return }
             do {
+                // Uma falha de síntese não deve ativar a sessão de áudio do iPhone.
+                let audio = try await loading.value
+                guard let self, !Task.isCancelled else { return }
                 try await self.activateAudio(.playback, mode: .spokenAudio)
-                switch source {
-                case .learner(let recording):
-                    try await self.playAudio(recording)
-                case .maya(let line):
-                    if let audio {
-                        do {
-                            try await self.playAudio(audio, line: line)
-                            return
-                        } catch {
-                            guard !Task.isCancelled else { return }
-                            self.voiceCache.removeAll { $0.text == line.text }
-                        }
-                    }
-                    self.speakLocally(line, fallback: loading != nil)
+                do {
+                    try await self.playAudio(audio, line: line)
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    if let line { self.voiceCache.removeAll { $0.text == line.text } }
+                    throw error
                 }
             } catch {
-                guard !Task.isCancelled else { return }
-                self.fail("Não foi possível reproduzir o áudio. Você pode continuar por texto.")
+                guard let self, !Task.isCancelled else { return }
+                if let line { self.failSpeech(line, error: error) }
+                else { self.fail("Não consegui reproduzir a gravação.") }
             }
         }
+        return pending
+    }
+
+    private func failSpeech(_ line: Line, error: Error) {
+        stop()
+        let message: String
+        switch error {
+        case ConversationFailure.unauthorized:
+            message = "Entre novamente para ouvir a voz de Maya."
+        case ConversationFailure.limited:
+            message = "O limite de áudio foi atingido. Aguarde um pouco e tente de novo."
+        case is URLError, ConversationFailure.network:
+            message = "Não foi possível baixar o áudio. Confira sua conexão."
+        default:
+            message = "O áudio de Maya está indisponível. Você pode continuar pelo texto."
+        }
+        failedSpeech = (line, message)
     }
 
     // Parar cancela a reprodução. Uma síntese já solicitada pode ser reutilizada
     // pelo botão de repetir, inclusive em outra velocidade. Sair cancela as duas.
-    private func loadVoice(
-        for text: String,
-        using render: @escaping @MainActor (String) async throws -> Data
-    ) -> Task<Data?, Never> {
+    private func loadVoice(for text: String) -> Task<Data, Error> {
+        if let clip = MayaSpeech.recording(for: text) { return Task { clip } }
         if let index = voiceCache.firstIndex(where: { $0.text == text }) {
             let entry = voiceCache.remove(at: index)
             voiceCache.append(entry)
@@ -219,14 +237,16 @@ final class ConversationVoice: NSObject, ObservableObject {
         }
         phase = .loadingVoice
         if let job = voiceLoads[text] { return job }
-        guard voiceLoads.count < 2 else { return Task { nil } }
-        let job = Task { [weak self] () -> Data? in
-            guard !Task.isCancelled else { return nil }
-            let audio = try? await render(text)
-            guard let self, !Task.isCancelled else { return nil }
-            self.voiceLoads[text] = nil
+        guard let synthesize, voiceLoads.count < 2 else { return Task { throw VoiceError.unavailable } }
+        let job = Task { [weak self] () throws -> Data in
+            try Task.checkCancellation()
+            defer {
+                if !Task.isCancelled { self?.voiceLoads[text] = nil }
+            }
+            let audio = try await synthesize(text)
+            try Task.checkCancellation()
             // O cliente HTTP já validou o cabeçalho WAV e o formato PCM.
-            guard let audio, (46...1_572_864).contains(audio.count) else { return nil }
+            guard let self, (46...1_572_864).contains(audio.count) else { throw VoiceError.unavailable }
             self.voiceCache.append((text, audio))
             while self.voiceCache.count > 32 || self.voiceCache.reduce(0, { $0 + $1.audio.count }) > 10 * 1_024 * 1_024 {
                 self.voiceCache.removeFirst()
@@ -255,7 +275,7 @@ final class ConversationVoice: NSObject, ObservableObject {
         }
         try Task.checkCancellation()
         self.player = player
-        remoteLine = line
+        playingLine = line
         phase = line == nil ? .playing : .speaking
         startPlayback(player)
     }
@@ -276,19 +296,6 @@ final class ConversationVoice: NSObject, ObservableObject {
         }
     }
 
-    private func speakLocally(_ line: Line, fallback: Bool) {
-        guard let mayaVoice else {
-            fail("Não há voz feminina em inglês disponível. Você pode continuar com as legendas.")
-            return
-        }
-        let synthesizer = AVSpeechSynthesizer()
-        synthesizer.delegate = self
-        self.synthesizer = synthesizer
-        isUsingLocalVoice = fallback
-        phase = .speaking
-        synthesizer.speak(MayaSpeech.utterance(line.text, voice: mayaVoice, slowly: line.slowly))
-    }
-
     func pause() {
         if isRecording {
             stopRecording()
@@ -297,21 +304,13 @@ final class ConversationVoice: NSObject, ObservableObject {
         } else if let player {
             Self.audioQueue.async { player.pause() }
             isPaused = true
-        } else if synthesizer?.pauseSpeaking(at: .immediate) == true {
-            isPaused = true
         }
     }
 
     func resume() {
-        guard isPaused else { return }
-        if let player {
-            startPlayback(player)
-            isPaused = false
-        } else if synthesizer?.continueSpeaking() == true {
-            isPaused = false
-        } else {
-            fail("Não foi possível continuar o áudio. Tente ouvir de novo.")
-        }
+        guard isPaused, let player else { return }
+        startPlayback(player)
+        isPaused = false
     }
 
     func stop() {
@@ -320,11 +319,7 @@ final class ConversationVoice: NSObject, ObservableObject {
         recognition?.cancel()
         recognition = nil
         recognizer = nil
-        synthesizer?.delegate = nil
-        synthesizer?.stopSpeaking(at: .immediate)
-        synthesizer = nil
-        remoteLine = nil
-        isUsingLocalVoice = false
+        playingLine = nil
         stopPlayback()
         releaseAudio()
         if let capture {
@@ -376,6 +371,7 @@ final class ConversationVoice: NSObject, ObservableObject {
 
     func commitDraft(for index: Int) {
         stop()
+        failedSpeech = nil
         recordings[index] = draft
         draft = nil
         transcript = ""
@@ -397,6 +393,7 @@ final class ConversationVoice: NSObject, ObservableObject {
 
     func cleanup() {
         discardDraft()
+        failedSpeech = nil
         recordings.removeAll()
         for job in voiceLoads.values { job.cancel() }
         voiceLoads.removeAll()
@@ -405,7 +402,7 @@ final class ConversationVoice: NSObject, ObservableObject {
 }
 
 // Os callbacks podem chegar depois de uma interrupção ou do início de outra fala.
-extension ConversationVoice: AVAudioRecorderDelegate, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate {
+extension ConversationVoice: AVAudioRecorderDelegate, AVAudioPlayerDelegate {
     nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
         let url = recorder.url
         Task { @MainActor [weak self] in
@@ -427,12 +424,9 @@ extension ConversationVoice: AVAudioRecorderDelegate, AVAudioPlayerDelegate, AVS
         let identifier = ObjectIdentifier(player)
         Task { @MainActor [weak self] in
             guard let self, let current = self.player, ObjectIdentifier(current) == identifier else { return }
-            if !flag, let line = self.remoteLine {
-                self.stopPlayback()
-                self.remoteLine = nil
-                self.isPaused = false
+            if !flag, let line = self.playingLine {
                 self.voiceCache.removeAll { $0.text == line.text }
-                self.speakLocally(line, fallback: true)
+                self.failSpeech(line, error: VoiceError.unavailable)
                 return
             }
             self.stop()
@@ -443,48 +437,13 @@ extension ConversationVoice: AVAudioRecorderDelegate, AVAudioPlayerDelegate, AVS
     nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
         audioPlayerDidFinishPlaying(player, successfully: false)
     }
-
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        finishSpeech(ObjectIdentifier(synthesizer))
-    }
-
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        finishSpeech(ObjectIdentifier(synthesizer))
-    }
-
-    private nonisolated func finishSpeech(_ identifier: ObjectIdentifier) {
-        Task { @MainActor [weak self] in
-            guard let self, let current = self.synthesizer, ObjectIdentifier(current) == identifier else { return }
-            self.stop()
-        }
-    }
 }
 
-/// A voz padrão de um idioma pode ser masculina. Nunca deixar o sistema
-/// substituir uma voz ausente por uma seleção automática de idioma.
+/// Maya só usa gravações da Lucy incluídas no app ou recebidas do servidor.
 enum MayaSpeech {
     static func recording(for text: String) -> Data? {
         guard let phrase = FlightPhrase.allCases.first(where: { $0.text == text }) else { return nil }
         return NSDataAsset(name: "Maya_" + phrase.rawValue)?.data
-    }
-
-    static func select(from voices: [AVSpeechSynthesisVoice]) -> AVSpeechSynthesisVoice? {
-        let preferences = ["en-GB", "en-IE", "en-AU", "en-US"]
-        func rank(_ voice: AVSpeechSynthesisVoice) -> (Int, Int, String) {
-            (-voice.quality.rawValue, preferences.firstIndex(of: voice.language) ?? preferences.count, voice.identifier)
-        }
-        return voices.filter {
-            $0.language.hasPrefix("en-") && $0.gender == .female
-                && $0.voiceTraits.isDisjoint(with: [.isPersonalVoice, .isNoveltyVoice])
-        }.min { rank($0) < rank($1) }
-    }
-
-    static func utterance(_ text: String, voice: AVSpeechSynthesisVoice, slowly: Bool) -> AVSpeechUtterance {
-        // Preservar a entonação da frase inteira e as pausas naturais da pontuação.
-        let speech = AVSpeechUtterance(string: text)
-        speech.voice = voice
-        speech.rate = AVSpeechUtteranceDefaultSpeechRate * (slowly ? 0.8 : 1)
-        return speech
     }
 }
 
