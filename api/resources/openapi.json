@@ -1,0 +1,419 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Fluera · Infraestrutura",
+    "version": "1.0.0",
+    "description": "Somente GET, sem parâmetros de consulta e sem corpo. Corpo acima do limite configurado gera 413. Rotas inexistentes geram Error404 e outros métodos nas rotas documentadas geram Error405. Erros de protocolo antes do Ring podem ser devolvidos pelo servidor HTTP."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "liveness",
+        "summary": "Verifica se o processo atende HTTP",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disponível",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "operationId": "readiness",
+        "summary": "Confirma uma consulta ao PostgreSQL",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disponível",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ready"
+                      ]
+                    }
+                  }
+                },
+                "example": {
+                  "status": "ready"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/v1/system/info": {
+      "get": {
+        "operationId": "systemInfo",
+        "summary": "Versão do contrato HTTP",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disponível",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "apiVersion"
+                  ],
+                  "properties": {
+                    "apiVersion": {
+                      "type": "string",
+                      "enum": [
+                        "v1"
+                      ]
+                    }
+                  }
+                },
+                "example": {
+                  "apiVersion": "v1"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "RequestId": {
+        "name": "X-Request-Id",
+        "in": "header",
+        "required": false,
+        "description": "Identificador técnico opcional. Se ausente ou inválido, o servidor gera um novo UUID. Não use informações pessoais.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+        }
+      }
+    },
+    "headers": {
+      "RequestId": {
+        "required": true,
+        "description": "Identificador de correlação usado no servidor",
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+        }
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "Requisição inválida",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "requestId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "invalid_request"
+                  ]
+                },
+                "requestId": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+                }
+              }
+            },
+            "example": {
+              "code": "invalid_request",
+              "requestId": "94d50543-ad0d-486a-aabc-b4ed14464e26"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Rota inexistente",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "requestId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "not_found"
+                  ]
+                },
+                "requestId": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+                }
+              }
+            },
+            "example": {
+              "code": "not_found",
+              "requestId": "94d50543-ad0d-486a-aabc-b4ed14464e26"
+            }
+          }
+        }
+      },
+      "Error405": {
+        "description": "Método indisponível",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          },
+          "Allow": {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "GET"
+              ]
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "requestId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "method_not_allowed"
+                  ]
+                },
+                "requestId": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+                }
+              }
+            },
+            "example": {
+              "code": "method_not_allowed",
+              "requestId": "94d50543-ad0d-486a-aabc-b4ed14464e26"
+            }
+          }
+        }
+      },
+      "Error413": {
+        "description": "Corpo acima do limite configurado",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "requestId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "payload_too_large"
+                  ]
+                },
+                "requestId": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+                }
+              }
+            },
+            "example": {
+              "code": "payload_too_large",
+              "requestId": "94d50543-ad0d-486a-aabc-b4ed14464e26"
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "Erro interno",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "requestId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "internal_error"
+                  ]
+                },
+                "requestId": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+                }
+              }
+            },
+            "example": {
+              "code": "internal_error",
+              "requestId": "94d50543-ad0d-486a-aabc-b4ed14464e26"
+            }
+          }
+        }
+      },
+      "Error503": {
+        "description": "Banco indisponível",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "requestId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "not_ready"
+                  ]
+                },
+                "requestId": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9._-]{1,64}$"
+                }
+              }
+            },
+            "example": {
+              "code": "not_ready",
+              "requestId": "94d50543-ad0d-486a-aabc-b4ed14464e26"
+            }
+          }
+        }
+      }
+    }
+  }
+}
