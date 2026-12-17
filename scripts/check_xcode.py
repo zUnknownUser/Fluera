@@ -27,6 +27,7 @@ def check():
     require(set(targets) == {"Fluera", "FlueraTests"}, "targets inesperados")
     identifiers = set(re.findall(r'"([0-9A-F]{24})"', output.decode()))
     require(not identifiers.difference(objects), "referência PBX pendente")
+    paths = {}
 
     def collect(key, directory):
         item = objects[key]
@@ -35,6 +36,7 @@ def check():
                 collect(child, directory / item.get("path", ""))
         elif item["sourceTree"] == "<group>":
             file = directory / item["path"]
+            paths[key] = file
             if item.get("lastKnownFileType") == "folder.assetcatalog":
                 file = file / "Contents.json"
             require(file.is_file(), f"arquivo ausente em {file}")
@@ -46,9 +48,9 @@ def check():
     for name, target in targets.items():
         phases = [objects[p] for p in target["buildPhases"]]
         files = next(p["files"] for p in phases if p["isa"] == "PBXSourcesBuildPhase")
-        registered = {objects[objects[f]["fileRef"]]["path"] for f in files}
-        actual = {f.name for f in (IOS / name).glob("*.swift")}
-        require(registered == actual and actual, f"fontes do target {name}")
+        registered = [paths[objects[f]["fileRef"]] for f in files]
+        actual = sorted((IOS / name).rglob("*.swift"))
+        require(sorted(registered) == actual and actual, f"fontes do target {name}")
         resources = next(p["files"] for p in phases if p["isa"] == "PBXResourcesBuildPhase")
         references = [objects[objects[f]["fileRef"]] for f in resources]
         catalogs = {ref["path"] for ref in references if ref.get("lastKnownFileType") == "folder.assetcatalog"}
@@ -82,7 +84,22 @@ def check():
         require(values["FlueraAPIBaseURL"] == f"$(FLUERA_{name.upper()}_API)", f"URL em {name}")
         if name == "Release":
             require("NSAppTransportSecurity" not in values, "exceção ATS em Release")
-        require(not settings.get("CODE_SIGN_ENTITLEMENTS"), "entitlement não previsto")
+        require(settings.get("CODE_SIGN_ENTITLEMENTS") == "Fluera/Fluera.entitlements", f"entitlements de {name}")
+        catalog = IOS / "Fluera" / "Assets.xcassets"
+        launch = values.get("UILaunchScreen", {}).get("UIColorName")
+        require(launch and (catalog / f"{launch}.colorset" / "Contents.json").is_file(), f"cor de abertura em {name}")
+        primary = settings.get("ASSETCATALOG_COMPILER_APPICON_NAME")
+        alternates = settings.get("ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES", "")
+        if isinstance(alternates, str):
+            alternates = alternates.split()
+        require(primary and alternates and primary not in alternates, f"seleção de ícones em {name}")
+        icons = {primary, *alternates}
+        require(icons == {f.stem for f in catalog.glob("*.appiconset")}, f"ícones do app em {name}")
+        for icon in icons:
+            directory = catalog / f"{icon}.appiconset"
+            images = json.loads((directory / "Contents.json").read_text(encoding="utf-8"))["images"]
+            require(any(i.get("size") == "1024x1024" and (directory / i.get("filename", "")).is_file()
+                        for i in images), f"imagem ausente em {icon}")
 
     for name in ["Fluera", "FlueraIntegration"]:
         scheme = ElementTree.parse(PROJECT / "xcshareddata" / "xcschemes" / f"{name}.xcscheme")

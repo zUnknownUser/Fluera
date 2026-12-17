@@ -1,10 +1,8 @@
 # Fluera no Mac · iOS e testes
 
-**Antes de abrir o projeto, identifique a revisão.** Esta revisão inclui o iOS reorganizado e configurado para acessar o Railway; arquivos locais e credenciais não são versionados. Consulte [Continuação](CONTINUACAO.md) para o estado e as validações pendentes.
+**Antes de abrir o projeto, identifique a revisão.** Esta revisão inclui o iOS reorganizado e configurado para acessar o Railway; arquivos locais e credenciais não são versionados. Consulte [Continuação](CONTINUACAO.md) para o estado e as validações pendentes.
 
-O projeto referencia `ios/Fluera/GoogleService-Info.plist`, que é ignorado pelo Git e deve ser fornecido localmente para a configuração Firebase. A verificação estrutural exige o arquivo: na cópia isolada, ele estava ausente; na cópia original, o script falhou em `fontes do target Fluera`. Essa verificação ainda precisa ser revisada para a organização atual.
-
-Na rodada mais recente, os **9 testes do pacote Swift passaram**. A execução de **`xcodebuild test` foi interrompida**. Ainda falta concluir a suíte do app e validar autenticação real e CRUD de ponta a ponta. Os resultados da [etapa 02](ESTADO-DA-FUNDACAO.md) referem-se a outra revisão.
+O projeto referencia `ios/Fluera/GoogleService-Info.plist`, ignorado pelo Git. Forneça o arquivo localmente para configurar o Firebase. Consulte os [resultados da interface](CONTINUACAO.md#home-do-ios) para a execução mais recente. Os resultados da [etapa 02](ESTADO-DA-FUNDACAO.md) referem-se a outra revisão.
 
 ## Primeira execução
 
@@ -19,7 +17,7 @@ xcrun simctl list devices available
 open "$PROJETO"
 ```
 
-Confira os schemes listados antes de usar os nomes abaixo. Na fundação, **Fluera** abria o app com ⌘R e executava os testes de composição com ⌘U. **FlueraIntegration** executava também as sondas técnicas. Os testes de diagnóstico não cobrem o login.
+O scheme **Fluera** abre o app com ⌘R e executa os testes do app com ⌘U, excluindo `ServiceIntegrationTests`. **FlueraIntegration** inclui também as sondas técnicas. Esses diagnósticos não cobrem o login.
 
 ## Pacote Swift e app
 
@@ -60,11 +58,27 @@ Na fundação, apenas a ação Test de `FlueraIntegration` definia `FLUERA_RUN_I
 | `GET /ready` | 503 com `code=not_ready` e `requestId` igual ao cabeçalho | `.notReady` |
 | `GET /v1/system/info` | 200 com `apiVersion=v1` | `.information(apiVersion: "v1")` |
 
-## Login e perfil na cópia local
+## Login, Home e Perfil
 
-Na cópia local, o app integra a sessão Firebase com Apple e Google ao [perfil da API](../api/README.md#conta-autenticada). O registro de implementação cita `ProfileSession`, `AccountProfileService` e `HTTPAccountClient` para a sessão, as operações de perfil e o transporte HTTP. O aviso de indisponibilidade dos botões pertencia à primeira interface da etapa 02. Para a versão integrada, use contas de teste e siga as [verificações de login, isolamento e exclusão](CONTINUACAO.md#próximas-verificações).
+`AuthSession` determina a tela inicial. Sem sessão, o app apresenta o login. Com sessão, a `HomeView` mantém uma `ProfileScene` compartilhada com o Perfil. O cabeçalho usa o primeiro nome salvo ou sugerido pelo provedor. Sem nome, exibe “Olá!”. Editar o campo sem salvar preserva a saudação anterior. O acesso ao [perfil da API](../api/README.md#conta-autenticada) continua em `AccountProfileService`.
+
+Para verificar a interface com uma conta de teste autorizada, siga as [verificações de login e isolamento](CONTINUACAO.md#próximas-verificações).
+
+1. Após entrar, confira **Próximo passo** e percorra os cinco módulos com gestos ou setas. O carrossel destaca um módulo por vez e indica sua posição.
+2. Abra cada prévia, confira o título e volte. As atividades permanecem em construção. Com tamanhos de texto muito grandes, os cinco módulos aparecem em uma coluna.
+3. Abra **Meu perfil**, confira o nome e volte à Home. Verifique que **Sair** retorna ao login.
 
 Na exclusão, confira separadamente a remoção do perfil, a revogação da autorização da Apple quando aplicável e a remoção da identidade Firebase. Uma falha entre essas operações pode exigir retomada.
+
+### Aparência e confirmações
+
+As preferências de aparência pertencem à instalação do app. O perfil no servidor continua guardando apenas o nome.
+
+- Na abertura, o iOS usa a cor `LaunchBlue` de `UILaunchScreen` em Debug e Release. A animação do avião roda na primeira apresentação da raiz SwiftUI enquanto a sessão começa. Confira também **Reduzir Movimento**.
+- Em **Meu perfil → Aparência → Tema**, alterne entre Claro, Escuro e Sistema. A paisagem deve acompanhar a escolha. Feche e abra o app para conferir a preferência salva em `fluera.appearance`.
+- Em **Ícone do app**, deslize ou use as setas. Verifique se a prévia muda sem alterar o ícone instalado. Confirme com **Ativar ícone** e teste a volta ao padrão Céu azul. O app lê a seleção do iOS. O catálogo fornece `AppIcon` e cinco alternativas registradas no target. As prévias usam o desenho de `IconArtwork`.
+- Ao criar, editar ou excluir o perfil, confira o aviso de sucesso e seu fechamento automático. O aviso usa Liquid Glass no iOS 26 ou posterior, material no iOS 17 e 18 e fundo opaco com **Reduzir Transparência**.
+- Com dados fictícios ou uma conta descartável autorizada, abra cada confirmação. Cancelar ou soltar antes de 1,5 segundo deve preservar os dados. Com VoiceOver ou Controle Assistivo, use a confirmação em duas etapas. A exclusão de conta ainda exige reautenticação.
 
 ## Módulos e transporte
 
@@ -94,4 +108,4 @@ FLUERA_DEBUG_API = https:$(FLUERA_SLASH)$(FLUERA_SLASH)seu-host.example
 
 ## Verificação estrutural
 
-Quando disponível e compatível com a árvore selecionada, `python3 scripts/check_xcode.py` confere referências, fontes, recursos, dependências e schemes. Use `plutil -lint` nos arquivos do projeto e de configuração da revisão em uso. Essas verificações complementam a compilação e os testes no Xcode.
+Execute `python3 scripts/check_xcode.py` na raiz. O script compara os caminhos das fontes Swift, incluindo as subpastas, com cada target. Confere referências, recursos, dependências, schemes, arquivo de entitlements, ícones e cor de abertura de Debug e Release. Use `plutil -lint` nos arquivos do projeto e de configuração da revisão em uso. Essas verificações complementam a compilação e os testes no Xcode.

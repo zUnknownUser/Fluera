@@ -21,6 +21,7 @@ struct FlueraApp: App {
     var body: some Scene {
         WindowGroup {
             FlueraRoot(services: services)
+                .modifier(FlueraPresentation())
                 .onOpenURL { url in _ = GIDSignIn.sharedInstance.handle(url) }
         }
     }
@@ -40,7 +41,7 @@ private struct FlueraRoot: View {
             if session.signedIn {
                 let profile = profileService
                 let deletion: (any AccountDeleting)? = profile.map { AccountDeletionCoordinator(profile: $0, identity: FirebaseIdentityDeletion()) }
-                ProfileView(service: profile, accountDeletion: deletion) { Task { await session.signOut() } }
+                HomeView(service: profile, accountDeletion: deletion) { Task { await session.signOut() } }
             } else {
                 LoginSceneView(session: session)
             }

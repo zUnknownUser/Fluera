@@ -43,18 +43,36 @@ final class ProfileSessionTests: XCTestCase {
         XCTAssertTrue(session.loaded)
         XCTAssertFalse(session.hasProfile)
         XCTAssertEqual(session.name, "Sugestão")
+        XCTAssertEqual(session.displayName, "Sugestão")
         session.name = "Ana"
+        XCTAssertEqual(session.displayName, "Sugestão")
         await scene.interactor.save(name: session.name)
+        XCTAssertEqual(session.displayName, "Ana")
         XCTAssertTrue(session.hasProfile)
         XCTAssertEqual(service.creates, 1)
         session.name = "Bia"
         await scene.interactor.save(name: session.name)
         XCTAssertEqual(service.updates, 1)
         XCTAssertEqual(session.name, "Bia")
+        XCTAssertEqual(session.displayName, "Bia")
         await scene.interactor.delete()
         XCTAssertEqual(service.deletes, 1)
         XCTAssertFalse(session.hasProfile)
         XCTAssertEqual(session.name, "")
+        XCTAssertEqual(session.displayName, "")
+    }
+
+    @MainActor
+    func testHomeKeepsLastSavedNameWhenSavingFails() async {
+        let service = FakeProfileService()
+        service.profile = "Ana"
+        let scene = ProfileScene(service: service)
+        await scene.interactor.load()
+        scene.presenter.name = "Rascunho"
+        service.failure = Failure.failed
+        await scene.interactor.save(name: scene.presenter.name)
+        XCTAssertEqual(scene.presenter.displayName, "Ana")
+        XCTAssertEqual(scene.presenter.name, "Rascunho")
     }
     @MainActor
     func testFailuresAndValidationDoNotChangeProfileState() async {
