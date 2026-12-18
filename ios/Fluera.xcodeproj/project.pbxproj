@@ -46,6 +46,7 @@
 		B91000000000000000000006 /* GlassToasts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92000000000000000000006 /* GlassToasts.swift */; };
 		B91000000000000000000007 /* ThemePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92000000000000000000007 /* ThemePicker.swift */; };
 		F60000000000000000000001 /* HomeModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000001 /* HomeModule.swift */; };
+		F600000000000000000000A1 /* SocialWorldView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F700000000000000000000A1 /* SocialWorldView.swift */; };
 		F60000000000000000000002 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000002 /* HomeView.swift */; };
 		F60000000000000000000003 /* ModuleCarousel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000003 /* ModuleCarousel.swift */; };
 		CE1000000000000000000001 /* ConversationScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000001 /* ConversationScene.swift */; };
@@ -57,6 +58,7 @@
 		CE1000000000000000000005 /* ConversationVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000005 /* ConversationVoice.swift */; };
 		CE1000000000000000000006 /* FirebaseConversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000006 /* FirebaseConversation.swift */; };
 		CE1000000000000000000007 /* ConversationPracticeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000007 /* ConversationPracticeTests.swift */; };
+		C11600000000000000000001 /* LiveKit in Frameworks */ = {isa = PBXBuildFile; productRef = C11600000000000000000002 /* LiveKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -109,6 +111,7 @@
 		B92000000000000000000006 /* GlassToasts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassToasts.swift; sourceTree = "<group>"; };
 		B92000000000000000000007 /* ThemePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePicker.swift; sourceTree = "<group>"; };
 		F70000000000000000000001 /* HomeModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeModule.swift; sourceTree = "<group>"; };
+		F700000000000000000000A1 /* SocialWorldView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialWorldView.swift; sourceTree = "<group>"; };
 		F70000000000000000000002 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		F70000000000000000000003 /* ModuleCarousel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleCarousel.swift; sourceTree = "<group>"; };
 		CE2000000000000000000001 /* ConversationScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationScene.swift; sourceTree = "<group>"; };
@@ -129,6 +132,7 @@
 			files = (
 				A05048D930D362AA00572135 /* GoogleSignIn in Frameworks */,
 				A10000000000000000000004 /* LearningCore in Frameworks */,
+				C11600000000000000000001 /* LiveKit in Frameworks */,
 				A05048D430D3628E00572135 /* FirebaseAuth in Frameworks */,
 				A05048D630D3628E00572135 /* FirebaseCore in Frameworks */,
 				A10000000000000000000005 /* LearningData in Frameworks */,
@@ -248,6 +252,7 @@
 			isa = PBXGroup;
 			children = (
 				F70000000000000000000001 /* HomeModule.swift */,
+				F700000000000000000000A1 /* SocialWorldView.swift */,
 				F70000000000000000000002 /* HomeView.swift */,
 				F70000000000000000000003 /* ModuleCarousel.swift */,
 			);
@@ -314,6 +319,7 @@
 			packageProductDependencies = (
 				B20000000000000000000001 /* LearningCore */,
 				B20000000000000000000002 /* LearningData */,
+				C11600000000000000000002 /* LiveKit */,
 				A05048D330D3628E00572135 /* FirebaseAuth */,
 				A05048D530D3628E00572135 /* FirebaseCore */,
 				A05048D830D362AA00572135 /* GoogleSignIn */,
@@ -373,6 +379,7 @@
 			mainGroup = A40000000000000000000001;
 			packageReferences = (
 				B10000000000000000000001 /* XCLocalSwiftPackageReference "Learning" */,
+				C11600000000000000000003 /* XCRemoteSwiftPackageReference "client-sdk-swift" */,
 				A05048D230D3628E00572135 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				A05048D730D362AA00572135 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
@@ -438,6 +445,7 @@
 				CE1000000000000000000005 /* ConversationVoice.swift in Sources */,
 				CE1000000000000000000006 /* FirebaseConversation.swift in Sources */,
 				F60000000000000000000001 /* HomeModule.swift in Sources */,
+				F600000000000000000000A1 /* SocialWorldView.swift in Sources */,
 				F60000000000000000000002 /* HomeView.swift in Sources */,
 				F60000000000000000000003 /* ModuleCarousel.swift in Sources */,
 				F10000000000000000000003 /* ProfileView.swift in Sources */,
@@ -643,6 +651,11 @@
 				minimumVersion = 10.1.0;
 			};
 		};
+		C11600000000000000000003 /* XCRemoteSwiftPackageReference "client-sdk-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/livekit/client-sdk-swift";
+			requirement = {kind = exactVersion; version = 2.21.0; };
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -675,6 +688,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B10000000000000000000001 /* XCLocalSwiftPackageReference "Learning" */;
 			productName = LearningCore;
+		};
+		C11600000000000000000002 /* LiveKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C11600000000000000000003 /* XCRemoteSwiftPackageReference "client-sdk-swift" */;
+			productName = LiveKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

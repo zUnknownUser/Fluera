@@ -28,6 +28,7 @@
                   :valid? account/valid-request?}
    "/v1/conversation/turn" {:methods #{:post} :allow "POST"
                             :valid? conversation/valid-request?}
+   "/v1/social/voice" {:methods #{:post} :allow "POST" :valid? #(= {} %)}
    "/v1/conversation/voice" {:methods #{:post} :allow "POST"
                              :valid? conversation/valid-voice-request?}})
 

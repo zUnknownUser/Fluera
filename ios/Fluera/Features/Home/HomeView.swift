@@ -41,6 +41,8 @@ struct HomeView: View {
             .navigationDestination(for: HomeModule.self) { module in
                 if module == .conversation {
                     ConversationView(access: conversation)
+                } else if module == .social {
+                    SocialWorldView()
                 } else {
                     ModulePreview(module: module)
                 }

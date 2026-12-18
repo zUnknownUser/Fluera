@@ -20,6 +20,7 @@
    "/v1/system/info" (m/validator [:map {:closed true} [:apiVersion [:= "v1"]]])
    "/v1/account" (m/validator [:map {:closed true} [:firebaseUid string?] [:displayName string?]])
    "/v1/conversation/turn" conversation/valid-response?
+   "/v1/social/voice" (m/validator [:map {:closed true} [:url string?] [:token string?]])
    "/v1/conversation/voice" wav/valid?})
 
 (def errors

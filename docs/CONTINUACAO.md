@@ -69,3 +69,7 @@ O iOS integra sessão Firebase, entrada com Apple e Google e acesso ao perfil. A
 - No iOS, houve build Debug e abertura no simulador iPhone 17 com iOS 27.0, além de `build-for-testing` e testes isolados com dublês. A execução de `xcodebuild test` que se seguiu foi interrompida. A rodada de 17/12/2026 terminou com sucesso.
 
 Consulte o [README](../README.md) para iniciar o ambiente e o [AGENTS](../AGENTS.md) para as instruções de trabalho.
+
+## Mundo social - 18/12/2026
+
+A praça 3D, presença autenticada e cliente de voz foram preparados junto com testes e [limites operacionais](MUNDO-SOCIAL.md). A API passou 33 testes e 358 asserções offline, incluindo WebSocket local com verificador simulado. O build-for-testing iOS passou para iPhone 17 simulado; o serviço de instrumentação impediu a execução de XCTest. O retry de presença foi verificado isoladamente em Swift. Validação com Firebase, dispositivos reais e mídia ponta a ponta ainda é necessária. A voz depende de um servidor LiveKit e configuração segura que ainda não foram provisionados nesta entrega.

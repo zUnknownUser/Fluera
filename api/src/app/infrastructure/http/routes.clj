@@ -4,6 +4,8 @@
             [app.infrastructure.http.account :as account]
             [app.infrastructure.http.authenticated :as authenticated]
             [app.infrastructure.http.middleware :as middleware]
+            [app.infrastructure.http.social :as social]
+            [app.infrastructure.http.social-voice :as social-voice]
             [app.infrastructure.wav :as wav]
             [app.modules.conversation :as conversation]
             [reitit.ring :as ring]))
@@ -64,13 +66,23 @@
 
 (defn handler [{:keys [probe! pool-stats] :as dependencies}]
   (let [account-handler (account/handler dependencies)
+        social-handler (social/handler (:verify-uid dependencies))
+        social-voice-handler (social-voice/handler (:verify-uid dependencies)
+                            (or (:social-voice-config dependencies)
+                                {:url (System/getenv "LIVEKIT_URL") :key (System/getenv "LIVEKIT_API_KEY")
+                                 :secret (System/getenv "LIVEKIT_API_SECRET")}))
         router (ring/router
                 [["/v1/account" {:get account-handler :post account-handler :put account-handler :delete account-handler}]
                  ["/v1/conversation/turn" {:post (conversation-handler dependencies)}]
                  ["/v1/conversation/voice" {:post (voice-handler dependencies)}]
+                      ["/v1/social/voice" {:post social-voice-handler}]
                  ["/health" {:get (fn [_] (ok (system/health)))}]
                  ["/ready" {:get (ready-handler probe! pool-stats)}]
                  ["/v1/system/info" {:get (fn [_] (ok (system/info)))}]]
                 {::ring/default-options-endpoint nil})]
-    (middleware/install (ring/ring-handler router #(contract/failure % 404))
-                        dependencies)))
+    (let [http-handler (middleware/install (ring/ring-handler router #(contract/failure % 404))
+                                           dependencies)]
+      (fn [request]
+        (if (= "/v1/social/world" (:uri request))
+          (social-handler request)
+          (http-handler request))))))

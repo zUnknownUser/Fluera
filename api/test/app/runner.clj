@@ -5,6 +5,9 @@
   '[app.infrastructure.database.pool-test
     app.infrastructure.firebase-test
     app.infrastructure.http.routes-test
+    app.infrastructure.http.social-test
+    app.infrastructure.http.social-voice-test
+    app.infrastructure.http.social-integration-test
     app.infrastructure.conversation-test
     app.infrastructure.voice-test
     app.infrastructure.observability.latency-test

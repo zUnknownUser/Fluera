@@ -26,7 +26,7 @@
   (let [handler (routes/handler (deps (atom [])))
         spec (json/read-value (io/resource "openapi.json"))]
     (is (= (set (keys contract/validators)) (set (keys (get spec "paths")))))
-    (doseq [[path operations] (dissoc (get spec "paths") "/v1/account" "/v1/conversation/turn" "/v1/conversation/voice")]
+    (doseq [[path operations] (dissoc (get spec "paths") "/v1/account" "/v1/conversation/turn" "/v1/conversation/voice" "/v1/social/voice")]
       (let [response (handler (get-request path))]
         (is (= ["get"] (keys operations)))
         (is (= 200 (:status response)))
@@ -140,3 +140,21 @@
       (is (= 200 (:status (req :delete "good" nil))))
       (is (= 404 (:status (req :get "good" nil))))
       (is (not (clojure.string/includes? (pr-str @logs) "Bearer good"))))))
+
+(deftest social-voice-http
+  (let [handler (routes/handler (assoc (deps (atom [])) :verify-uid identity
+                                 :social-voice-config {:url "wss://voice.example.org" :key "key" :secret "secret"}))
+        request (fn [token content]
+                  {:request-method :post :uri "/v1/social/voice"
+                   :headers (cond-> {"content-type" "application/json" "x-request-id" "abc-123"}
+                              token (assoc "authorization" (str "Bearer " token)))
+                   :body (ByteArrayInputStream. (.getBytes content "UTF-8"))})
+        response (handler (request "personA" "{}"))]
+    (is (= 200 (:status response)))
+    (is (= "no-store" (get-in response [:headers "Cache-Control"])))
+    (is (= "wss://voice.example.org" (get (body response) "url")))
+    (is (string? (get (body response) "token")))
+    (is (= 429 (:status (handler (request "personA" "{}")))))
+    (is (= 401 (:status (handler (request nil "{}")))))
+    (is (= 400 (:status (handler (request "personB" "[]")))))
+    (is (= 405 (:status (handler (get-request "/v1/social/voice")))))))

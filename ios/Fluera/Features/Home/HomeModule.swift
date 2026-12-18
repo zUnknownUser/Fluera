@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum HomeModule: CaseIterable, Hashable {
-    case conversation, stories, widgets, professions, friend
+    case conversation, stories, widgets, professions, friend, social
 
     var title: String {
         switch self {
@@ -10,6 +10,7 @@ enum HomeModule: CaseIterable, Hashable {
         case .widgets: "Widgets"
         case .professions: "Profissões"
         case .friend: "Amigo virtual"
+        case .social: "Mundo social"
         }
     }
 
@@ -20,7 +21,12 @@ enum HomeModule: CaseIterable, Hashable {
         case .widgets: .homeWidgets
         case .professions: .homeProfessions
         case .friend: .homeFriend
+        case .social: .homeSocial
         }
+    }
+
+    var availability: String {
+        self == .social ? "Prévia local" : "Em breve"
     }
 
     var summary: String {
@@ -33,6 +39,8 @@ enum HomeModule: CaseIterable, Hashable {
             "Faça exercícios rápidos de inglês direto na tela de início do iPhone."
         case .professions:
             "Treine o inglês da sua profissão com situações de trabalho em áreas como tecnologia, saúde e música."
+        case .social:
+            "Explore uma praça 3D nesta prévia local."
         case .friend:
             "Troque mensagens e áudios com um amigo virtual que lembra das suas conversas e adapta o inglês ao seu nível."
         }

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Grave sua resposta em inglês para ouvir e revisar o que disse antes de enviar o texto.</string>
+	<string>Use o microfone para gravar suas respostas e, quando você ativar, conversar por voz no mundo social.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>O iOS transcreve sua resposta em inglês. Se o reconhecimento local estiver indisponível, o áudio poderá ser enviado à Apple.</string>
 	<key>UILaunchScreen</key>
