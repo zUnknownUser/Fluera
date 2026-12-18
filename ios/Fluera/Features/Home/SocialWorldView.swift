@@ -167,6 +167,8 @@ final class SocialWorld: ObservableObject {
     private let avatar = SCNNode()
     private let leftLeg = SCNNode()
     private let rightLeg = SCNNode()
+    private let leftArm = SCNNode()
+    private let rightArm = SCNNode()
     private var position = SocialPosition()
 
     private var currentAngle: Float = 0
@@ -178,7 +180,7 @@ final class SocialWorld: ObservableObject {
             remoteNodes.removeValue(forKey: id)?.removeFromParentNode()
         }
         SCNTransaction.begin()
-        SCNTransaction.animationDuration = 0.18
+        SCNTransaction.animationDuration = UIAccessibility.isReduceMotionEnabled ? 0 : 0.18
         for peer in peers {
             let node: SCNNode
             if let existing = remoteNodes[peer.id] {
@@ -189,6 +191,8 @@ final class SocialWorld: ObservableObject {
                 node.enumerateChildNodes { child, _ in child.removeAllActions() }
                 node.childNode(withName: "social-left-leg", recursively: true)?.eulerAngles = SCNVector3Zero
                 node.childNode(withName: "social-right-leg", recursively: true)?.eulerAngles = SCNVector3Zero
+                node.childNode(withName: "social-left-arm", recursively: true)?.eulerAngles = SCNVector3Zero
+                node.childNode(withName: "social-right-arm", recursively: true)?.eulerAngles = SCNVector3Zero
                 node.position = SCNVector3(peer.x, 0, peer.z)
                 node.eulerAngles = SCNVector3(0, peer.angle, 0)
                 let ring = SCNTorus(ringRadius: 0.38, pipeRadius: 0.025)
@@ -203,8 +207,8 @@ final class SocialWorld: ObservableObject {
             }
             let dx = node.position.x - peer.x
             let dz = node.position.z - peer.z
-            if dx * dx + dz * dz > 0.0004 {
-                for (name, angle) in [("social-left-leg", 0.3), ("social-right-leg", -0.3)] {
+            if dx * dx + dz * dz > 0.0004 && !UIAccessibility.isReduceMotionEnabled {
+                for (name, angle) in [("social-left-leg", 0.3), ("social-right-leg", -0.3), ("social-left-arm", -0.22), ("social-right-arm", 0.22)] {
                     node.childNode(withName: name, recursively: true)?.runAction(
                         .sequence([.rotateTo(x: angle, y: 0, z: 0, duration: 0.09),
                                    .rotateTo(x: 0, y: 0, z: 0, duration: 0.09)]), forKey: "step")
@@ -229,7 +233,13 @@ final class SocialWorld: ObservableObject {
         buildFountain()
         buildGarden()
         buildDetails()
+        buildAtriumPlanting()
+        buildGardenBackdrop()
+        buildFountainWater()
+        buildSignatureGarden()
+        buildHangingGarden()
         buildAvatar()
+        buildAvatarDetails()
         buildLights()
         let lens = SCNCamera()
         lens.fieldOfView = 62
@@ -254,15 +264,18 @@ final class SocialWorld: ObservableObject {
         case .left: angle = .pi / 2
         case .right: angle = -.pi / 2
         }
-        placeNodes(angle: angle, animated: true)
-        if position != previous {
-            leftLeg.runAction(.sequence([.rotateBy(x: 0.3, y: 0, z: 0, duration: 0.09), .rotateBy(x: -0.3, y: 0, z: 0, duration: 0.09)]), forKey: "step")
-            rightLeg.runAction(.sequence([.rotateBy(x: -0.3, y: 0, z: 0, duration: 0.09), .rotateBy(x: 0.3, y: 0, z: 0, duration: 0.09)]), forKey: "step")
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        placeNodes(angle: angle, animated: !reduceMotion)
+        if position != previous && !reduceMotion {
+            leftLeg.runAction(.sequence([.rotateTo(x: 0.3, y: 0, z: 0, duration: 0.09), .rotateTo(x: 0, y: 0, z: 0, duration: 0.09)]), forKey: "step")
+            rightLeg.runAction(.sequence([.rotateTo(x: -0.3, y: 0, z: 0, duration: 0.09), .rotateTo(x: 0, y: 0, z: 0, duration: 0.09)]), forKey: "step")
+            leftArm.runAction(.sequence([.rotateTo(x: -0.22, y: 0, z: 0, duration: 0.09), .rotateTo(x: 0, y: 0, z: 0, duration: 0.09)]), forKey: "step")
+            rightArm.runAction(.sequence([.rotateTo(x: 0.22, y: 0, z: 0, duration: 0.09), .rotateTo(x: 0, y: 0, z: 0, duration: 0.09)]), forKey: "step")
         }
     }
     func reset() {
         position = SocialPosition()
-        placeNodes(angle: 0, animated: true)
+        placeNodes(angle: 0, animated: !UIAccessibility.isReduceMotionEnabled)
     }
     private func placeNodes(angle: Float, animated: Bool) {
         currentAngle = angle
@@ -299,6 +312,7 @@ final class SocialWorld: ObservableObject {
         node.simdPosition = (a + b) / 2
         node.simdOrientation = simd_quatf(from: SIMD3<Float>(0, 1, 0), to: simd_normalize(delta))
     }
+    @discardableResult
     private func sphere(_ r: CGFloat, at p: SCNVector3, color: UIColor, parent: SCNNode? = nil) -> SCNNode {
         let shape = SCNSphere(radius: r)
         shape.segmentCount = 20
@@ -508,6 +522,127 @@ final class SocialWorld: ObservableObject {
         }
     }
 
+    // Decorative planting stays beyond the walkable area.
+    private func buildAtriumPlanting() {
+        let leaves = [
+            UIColor(red: 0.09, green: 0.31, blue: 0.23, alpha: 1),
+            UIColor(red: 0.19, green: 0.43, blue: 0.29, alpha: 1),
+            UIColor(red: 0.31, green: 0.52, blue: 0.36, alpha: 1)
+        ]
+        let blossom = UIColor(red: 0.91, green: 0.62, blue: 0.57, alpha: 1)
+        let palePetal = UIColor(red: 0.98, green: 0.83, blue: 0.71, alpha: 1)
+        for x in [-2.8, 2.8] as [Float] {
+            let z: Float = -8.9
+            add(SCNCylinder(radius: 0.48, height: 0.12), at: SCNVector3(x, 0.08, z), color: ivory)
+            add(SCNCone(topRadius: 0.44, bottomRadius: 0.28, height: 0.65), at: SCNVector3(x, 0.46, z), color: cream)
+            add(SCNTorus(ringRadius: 0.43, pipeRadius: 0.035), at: SCNVector3(x, 0.76, z), color: gold, metalness: 0.35)
+            for i in 0..<12 {
+                let a = Float(i) * 2 * .pi / 12
+                let r: Float = i.isMultiple(of: 2) ? 0.42 : 0.28
+                let tip = SIMD3<Float>(x + cos(a) * r, 1.55 + Float(i % 3) * 0.12, z + sin(a) * r)
+                beam(SIMD3<Float>(x, 0.80, z), tip, radius: 0.018, color: deepGreen)
+                let leaf = sphere(0.28, at: SCNVector3(tip.x, tip.y, tip.z), color: leaves[i % leaves.count])
+                leaf.scale = SCNVector3(0.45, 1.45, 0.22)
+                leaf.eulerAngles = SCNVector3(0, -a, 0.55)
+            }
+            for i in 0..<7 {
+                let a = Float(i) * 2 * .pi / 7
+                let p = SCNVector3(x + cos(a) * 0.38, 1.45 + Float(i % 2) * 0.17, z + sin(a) * 0.38)
+                sphere(0.075, at: p, color: i.isMultiple(of: 2) ? blossom : palePetal)
+                sphere(0.025, at: SCNVector3(p.x, p.y + 0.06, p.z), color: gold)
+            }
+        }
+        // Hanging planters soften the glass arcade without blocking the route.
+        for x in [-1.5, 1.5] as [Float] {
+            let z: Float = -10.65
+            beam(SIMD3<Float>(x, 4.55, z), SIMD3<Float>(x, 3.82, z), radius: 0.014, color: gold)
+            add(SCNCone(topRadius: 0.30, bottomRadius: 0.16, height: 0.28), at: SCNVector3(x, 3.70, z), color: ivory)
+            add(SCNTorus(ringRadius: 0.29, pipeRadius: 0.022), at: SCNVector3(x, 3.84, z), color: gold)
+            for i in 0..<12 {
+                let a = Float(i) * 2 * .pi / 12
+                let y = 3.75 - Float(i % 4) * 0.16
+                let leaf = sphere(0.17, at: SCNVector3(x + cos(a) * 0.29, y, z + sin(a) * 0.14), color: leaves[i % leaves.count])
+                leaf.scale = SCNVector3(0.45, 1.7, 0.3)
+                leaf.eulerAngles = SCNVector3(0, 0, cos(a) * 0.55)
+            }
+            for i in 0..<5 {
+                let dx = Float(i - 2) * 0.11
+                sphere(0.055, at: SCNVector3(x + dx, 3.48 - Float(i % 2) * 0.12, z + 0.12), color: blossom)
+            }
+        }
+    }
+
+    // A small, bounded set of water details gives the fountain life.
+    private func buildFountainWater() {
+        let z: Float = -6.5
+        let spray = UIColor(red: 0.57, green: 0.88, blue: 0.87, alpha: 1)
+        func point(_ angle: Float, _ t: Float) -> SIMD3<Float> {
+            let r = 0.16 + 0.92 * t
+            return SIMD3<Float>(cos(angle) * r, 1.78 + 0.58 * sin(.pi * t) - 1.30 * t, z + sin(angle) * r)
+        }
+        for i in 0..<6 {
+            let a = Float(i) * 2 * .pi / 6
+            for j in 0..<8 {
+                beam(point(a, Float(j) / 8), point(a, Float(j + 1) / 8), radius: 0.012, color: spray)
+            }
+            let drop = sphere(0.035, at: SCNVector3(point(a, 0.45)), color: cream)
+            if !UIAccessibility.isReduceMotionEnabled {
+                let travel = SCNAction.customAction(duration: 1.8) { node, elapsed in
+                    let t = Float(elapsed / 1.8)
+                    let r = 0.16 + 0.92 * t
+                    node.simdPosition = SIMD3<Float>(cos(a) * r, 1.78 + 0.58 * sin(.pi * t) - 1.30 * t, z + sin(a) * r)
+                }
+                drop.runAction(.repeatForever(travel))
+            }
+        }
+        for i in 0..<2 {
+            let ripple = add(SCNTorus(ringRadius: 0.32, pipeRadius: 0.012), at: SCNVector3(0, 0.435 + Float(i) * 0.002, z), color: spray)
+            if !UIAccessibility.isReduceMotionEnabled {
+                ripple.scale = SCNVector3(0.5, 1, 0.5)
+                ripple.opacity = 0.7
+                let expand = SCNAction.customAction(duration: 3.2) { node, elapsed in
+                    let phase = (Float(elapsed / 3.2) + Float(i) * 0.5).truncatingRemainder(dividingBy: 1)
+                    let scale = 0.5 + phase * 2.8
+                    node.scale = SCNVector3(scale, 1, scale)
+                    node.opacity = CGFloat((1 - phase) * 0.65)
+                }
+                ripple.runAction(.repeatForever(expand))
+            }
+        }
+    }
+
+    private func buildGardenBackdrop() {
+        let fern = UIColor(red: 0.12, green: 0.36, blue: 0.26, alpha: 1)
+        let sage = UIColor(red: 0.29, green: 0.49, blue: 0.32, alpha: 1)
+        let bloom = UIColor(red: 0.91, green: 0.66, blue: 0.58, alpha: 1)
+        for side in [-1.0, 1.0] as [Float] {
+            // Beds and garlands sit behind the rail rather than on the path.
+            box(2.5, 0.28, 0.55, at: SCNVector3(side * 2.3, 0.52, -10.10), color: ivory)
+            box(2.58, 0.07, 0.60, at: SCNVector3(side * 2.3, 0.68, -10.10), color: gold)
+            for i in 0..<11 {
+                let x = side * (1.15 + Float(i) * 0.22)
+                let y = 0.98 + Float(i % 3) * 0.13
+                let leaf = sphere(0.30, at: SCNVector3(x, y, -10.10), color: i.isMultiple(of: 2) ? fern : sage)
+                leaf.scale = SCNVector3(0.78, 1.45, 0.58)
+                leaf.eulerAngles = SCNVector3(0, 0, side * (i.isMultiple(of: 2) ? 0.35 : -0.28))
+                if i.isMultiple(of: 3) {
+                    sphere(0.08, at: SCNVector3(x, y + 0.28, -9.92), color: bloom)
+                }
+            }
+            for i in 0..<15 {
+                let t = Float(i) / 14
+                let x = side * (1.55 + 1.6 * t)
+                let y = 3.95 - 0.70 * t - 0.25 * sin(.pi * t)
+                let leaf = sphere(0.20, at: SCNVector3(x, y, -10.72), color: i.isMultiple(of: 2) ? sage : fern)
+                leaf.scale = SCNVector3(1.25, 0.55, 0.38)
+                leaf.eulerAngles = SCNVector3(0, 0, side * (i.isMultiple(of: 2) ? 0.42 : -0.32))
+                if i.isMultiple(of: 4) {
+                    sphere(0.07, at: SCNVector3(x, y - 0.13, -10.55), color: bloom)
+                }
+            }
+        }
+    }
+
     private func buildAvatar() {
         scene.rootNode.addChildNode(avatar)
         let jacket = UIColor(red: 0.12, green: 0.32, blue: 0.40, alpha: 1)
@@ -523,19 +658,169 @@ final class SocialWorld: ObservableObject {
         for leg in [leftLeg, rightLeg] {
             add(SCNCapsule(capRadius: 0.105, height: 0.58), at: SCNVector3(0, -0.29, 0), color: trousers, parent: leg)
             box(0.20, 0.12, 0.32, at: SCNVector3(0, -0.66, -0.05), color: hair, parent: leg)
+            box(0.20, 0.035, 0.33, at: SCNVector3(0, -0.72, -0.05), color: cream, parent: leg)
         }
         add(SCNCapsule(capRadius: 0.27, height: 0.77), at: SCNVector3(0, 1.11, 0), color: jacket, parent: avatar)
         box(0.53, 0.10, 0.42, at: SCNVector3(0, 0.84, 0), color: gold, parent: avatar)
-        for x in [-0.34, 0.34] as [Float] {
-            add(SCNCapsule(capRadius: 0.09, height: 0.52), at: SCNVector3(x, 1.08, 0), color: jacket, parent: avatar)
-            sphere(0.09, at: SCNVector3(x, 0.80, 0), color: skin, parent: avatar)
+        leftArm.name = "social-left-arm"
+        rightArm.name = "social-right-arm"
+        leftArm.position = SCNVector3(-0.34, 1.34, 0)
+        rightArm.position = SCNVector3(0.34, 1.34, 0)
+        avatar.addChildNode(leftArm)
+        avatar.addChildNode(rightArm)
+        for arm in [leftArm, rightArm] {
+            add(SCNCapsule(capRadius: 0.09, height: 0.52), at: SCNVector3(0, -0.26, 0), color: jacket, parent: arm)
+            add(SCNCylinder(radius: 0.094, height: 0.06), at: SCNVector3(0, -0.46, 0), color: cream, parent: arm)
+            sphere(0.09, at: SCNVector3(0, -0.54, 0), color: skin, parent: arm)
         }
         add(SCNCylinder(radius: 0.10, height: 0.15), at: SCNVector3(0, 1.54, 0), color: skin, parent: avatar)
         sphere(0.24, at: SCNVector3(0, 1.76, 0), color: skin, parent: avatar)
         let cap = sphere(0.245, at: SCNVector3(0, 1.84, 0.035), color: hair, parent: avatar)
         cap.scale = SCNVector3(1, 0.62, 1)
-        box(0.33, 0.16, 0.06, at: SCNVector3(0, 1.42, 0.25), color: gold, parent: avatar)
+        add(SCNTorus(ringRadius: 0.13, pipeRadius: 0.035), at: SCNVector3(0, 1.48, 0), color: cream, parent: avatar)
+        box(0.29, 0.07, 0.05, at: SCNVector3(0, 1.40, 0.25), color: gold, parent: avatar)
+        box(0.035, 0.38, 0.035, at: SCNVector3(0, 1.15, 0.27), color: cream, parent: avatar)
     }
+    // A sculpted leaf surface, shared by the landmark and its inlaid floor motif.
+    private func signatureLeaf(length: Float, width: Float, curve: Float, color: UIColor) -> SCNGeometry {
+        let rows = 16
+        let columns = 6
+        var vertices: [SCNVector3] = []
+        var normals: [SCNVector3] = []
+        var indices: [Int32] = []
+        for row in 0...rows {
+            let t = Float(row) / Float(rows)
+            let wave = max(0.001, sin(.pi * t))
+            for column in 0...columns {
+                let s = Float(column) / Float(columns) * 2 - 1
+                vertices.append(SCNVector3(s * width * wave, t * length, curve * wave * (1 - s * s)))
+                let ds = SIMD3<Float>(width * wave, 0, -2 * curve * wave * s)
+                let dt = SIMD3<Float>(s * width * .pi * cos(.pi * t), length, curve * .pi * cos(.pi * t) * (1 - s * s))
+                let n = simd_normalize(simd_cross(ds, dt))
+                normals.append(SCNVector3(n.x, n.y, n.z))
+            }
+        }
+        for row in 0..<rows {
+            for column in 0..<columns {
+                let a = Int32(row * (columns + 1) + column)
+                let b = a + Int32(columns + 1)
+                indices.append(contentsOf: [a, a + 1, b, a + 1, b + 1, b])
+            }
+        }
+        let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices), SCNGeometrySource(normals: normals)], elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
+        let material = SCNMaterial()
+        material.lightingModel = .physicallyBased
+        material.diffuse.contents = color
+        material.roughness.contents = 0.38
+        material.metalness.contents = 0.18
+        material.isDoubleSided = true
+        geometry.materials = [material]
+        return geometry
+    }
+
+    private func buildSignatureGarden() {
+        // The fountain becomes a distinctive meeting-place: a bloom cradling a luminous seed.
+        let landmark = SCNNode()
+        landmark.name = "fluera-bloom"
+        landmark.position = SCNVector3(0, 1.78, -6.5)
+        landmark.scale = SCNVector3(1.75, 1.75, 1.75)
+        scene.rootNode.addChildNode(landmark)
+        let pale = signatureLeaf(length: 1.15, width: 0.31, curve: 0.13, color: UIColor(red: 0.93, green: 0.82, blue: 0.60, alpha: 1))
+        let jade = signatureLeaf(length: 1.02, width: 0.27, curve: 0.12, color: UIColor(red: 0.20, green: 0.52, blue: 0.45, alpha: 1))
+        for i in 0..<8 {
+            let radial = SCNNode()
+            radial.eulerAngles.y = Float(i) * .pi / 4
+            landmark.addChildNode(radial)
+            let petal = SCNNode(geometry: i.isMultiple(of: 2) ? pale : jade)
+            petal.eulerAngles.x = i.isMultiple(of: 2) ? 0.62 : 0.82
+            radial.addChildNode(petal)
+        }
+        let seed = add(SCNSphere(radius: 0.25), at: SCNVector3(0, 0.73, 0), color: UIColor(red: 0.30, green: 0.72, blue: 0.66, alpha: 1), parent: landmark, roughness: 0.21, metalness: 0.18)
+        seed.name = "fluera-seed"
+        seed.scale = SCNVector3(0.9, 1.25, 0.9)
+        seed.geometry?.firstMaterial?.emission.contents = UIColor(red: 0.06, green: 0.18, blue: 0.15, alpha: 1)
+        let orbit = SCNNode()
+        orbit.position.y = 0.72
+        landmark.addChildNode(orbit)
+        for tilt in [-0.38, 0.38] as [Float] {
+            let ring = add(SCNTorus(ringRadius: 0.77, pipeRadius: 0.018), at: SCNVector3Zero, color: gold, parent: orbit, roughness: 0.28, metalness: 0.7)
+            ring.eulerAngles = SCNVector3(.pi / 2, 0, tilt)
+        }
+        if !UIAccessibility.isReduceMotionEnabled {
+            orbit.runAction(.repeatForever(.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 32)), forKey: "orbit")
+        }
+        // Tiny shared-geometry seeds bring the bloom to life without extra lights.
+        let motes = SCNNode()
+        motes.name = "fluera-motes"
+        landmark.addChildNode(motes)
+        let moteGeometry = SCNSphere(radius: 0.028)
+        moteGeometry.segmentCount = 8
+        let moteMaterial = SCNMaterial()
+        moteMaterial.diffuse.contents = UIColor(red: 0.95, green: 0.78, blue: 0.39, alpha: 1)
+        moteMaterial.emission.contents = UIColor(red: 0.22, green: 0.13, blue: 0.03, alpha: 1)
+        moteGeometry.materials = [moteMaterial]
+        for i in 0..<12 {
+            let angle = Float(i) * .pi / 6
+            let radius: Float = i.isMultiple(of: 2) ? 1.06 : 0.91
+            let mote = SCNNode(geometry: moteGeometry)
+            mote.position = SCNVector3(sin(angle) * radius, 0.28 + Float(i % 4) * 0.29, cos(angle) * radius)
+            motes.addChildNode(mote)
+        }
+        if !UIAccessibility.isReduceMotionEnabled {
+            motes.runAction(.repeatForever(.rotateBy(x: 0, y: -.pi * 2, z: 0, duration: 44)), forKey: "drift")
+        }
+
+        // Small inlays repeat the same silhouette around the arrival circle.
+        let inlay = signatureLeaf(length: 0.62, width: 0.14, curve: 0.006, color: UIColor(red: 0.18, green: 0.43, blue: 0.39, alpha: 1))
+        for i in 0..<12 {
+            let angle = Float(i) * .pi / 6
+            let leaf = SCNNode(geometry: inlay)
+            leaf.position = SCNVector3(sin(angle) * 1.32, 0.06, -1 - cos(angle) * 1.32)
+            leaf.eulerAngles = SCNVector3(-.pi / 2, angle, 0)
+            scene.rootNode.addChildNode(leaf)
+        }
+    }
+
+    private func buildHangingGarden() {
+        let vine = UIColor(red: 0.22, green: 0.30, blue: 0.20, alpha: 1)
+        let foliage = signatureLeaf(length: 0.64, width: 0.16, curve: 0.09, color: UIColor(red: 0.13, green: 0.39, blue: 0.30, alpha: 1))
+        let youngLeaf = signatureLeaf(length: 0.52, width: 0.13, curve: 0.06, color: UIColor(red: 0.38, green: 0.57, blue: 0.36, alpha: 1))
+        for side in [-1, 1] as [Float] {
+            for z in [-4.3, -8.0] as [Float] {
+                var previous = SIMD3<Float>(side * 3.55, 4.55, z)
+                for i in 1...6 {
+                    let x = side * (3.55 + 0.18 * sin(Float(i) * 0.74))
+                    let y = 4.55 - Float(i) * 0.23
+                    let next = SIMD3<Float>(x, y, z)
+                    beam(previous, next, radius: 0.018, color: vine)
+                    let leaf = SCNNode(geometry: i.isMultiple(of: 2) ? foliage : youngLeaf)
+                    leaf.position = SCNVector3(x, y, z)
+                    leaf.eulerAngles = SCNVector3(0, 0, -side * (i.isMultiple(of: 2) ? 2.15 : 2.65))
+                    scene.rootNode.addChildNode(leaf)
+                    previous = next
+                }
+            }
+        }
+    }
+    private func buildAvatarDetails() {
+        let skin = UIColor(red: 0.77, green: 0.55, blue: 0.40, alpha: 1)
+        let hair = UIColor(red: 0.16, green: 0.12, blue: 0.10, alpha: 1)
+        let ink = UIColor(red: 0.12, green: 0.15, blue: 0.15, alpha: 1)
+        for x in [-0.225, 0.225] as [Float] {
+            sphere(0.06, at: SCNVector3(x, 1.76, 0), color: skin, parent: avatar)
+            sphere(0.024, at: SCNVector3(x * 0.38, 1.77, -0.225), color: ink, parent: avatar)
+        }
+        box(0.075, 0.012, 0.008, at: SCNVector3(0, 1.68, -0.236), color: hair, parent: avatar)
+        for x in [-0.16, -0.08, 0, 0.08, 0.16] as [Float] {
+            let curl = sphere(0.085, at: SCNVector3(x, 1.95 - abs(x) * 0.24, 0.04), color: hair, parent: avatar)
+            curl.scale = SCNVector3(1, 0.75, 0.85)
+        }
+        let emblem = SCNNode(geometry: signatureLeaf(length: 0.23, width: 0.055, curve: 0.01, color: gold))
+        emblem.name = "fluera-avatar-emblem"
+        emblem.position = SCNVector3(0, 1.03, 0.282)
+        avatar.addChildNode(emblem)
+    }
+
     private func buildLights() {
         let ambient = SCNLight()
         ambient.type = .ambient

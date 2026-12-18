@@ -1,4 +1,5 @@
 import UIKit
+import SceneKit
 import XCTest
 @testable import Fluera
 
@@ -29,6 +30,52 @@ final class HomeModuleTests: XCTestCase {
         XCTAssertEqual(HomeNextStep.resolve(loaded: true, hasProfile: true, hasError: false), .startConversation)
         XCTAssertEqual(HomeNextStep.resolve(loaded: true, hasProfile: true, hasError: true), .startConversation)
     }
+    @MainActor
+    func testSocialWorldBuildsRigAndRemovesPeers() {
+        let world = SocialWorld()
+        let root = world.scene.rootNode
+        for name in ["social-left-arm", "social-right-arm", "social-left-leg", "social-right-leg"] {
+            XCTAssertNotNil(root.childNode(withName: name, recursively: true))
+        }
+        world.move(.forward)
+        XCTAssertEqual(world.currentMove.z, -SocialPosition.step, accuracy: 0.0001)
+        let children: () -> [SCNNode] = { root.childNodes(passingTest: { node, _ in node.parent === root }) }
+        let originalNodes = children()
+        let originalIDs = Set(originalNodes.map(ObjectIdentifier.init))
+        let peer = SocialPeer(id: UUID().uuidString, x: 1, z: -1, angle: 0)
+        world.showPeers([peer])
+        let added = children().filter { !originalIDs.contains(ObjectIdentifier($0)) }
+        XCTAssertEqual(added.count, 1)
+        let remoteArm = added.first?.childNode(withName: "social-left-arm", recursively: true)
+        XCTAssertNotNil(remoteArm)
+        world.showPeers([SocialPeer(id: peer.id, x: 2, z: -1, angle: 0)])
+        if !UIAccessibility.isReduceMotionEnabled {
+            XCTAssertNotNil(remoteArm?.action(forKey: "step"))
+        }
+        world.showPeers([])
+        XCTAssertEqual(children().count, originalNodes.count)
+    }
+
+    @MainActor
+    func testSignatureBloomAndSharedMotes() throws {
+        let root = SocialWorld().scene.rootNode
+        let bloom = try XCTUnwrap(root.childNode(withName: "fluera-bloom", recursively: true))
+        XCTAssertNotNil(bloom.childNode(withName: "fluera-seed", recursively: true)?.geometry)
+        let surfaces = bloom.childNodes.flatMap { $0.childNodes }.compactMap { $0.geometry }
+        XCTAssertGreaterThanOrEqual(surfaces.count, 8)
+        XCTAssertGreaterThan(surfaces.first?.sources(for: .vertex).first?.vectorCount ?? 0, 3)
+        let motes = try XCTUnwrap(bloom.childNode(withName: "fluera-motes", recursively: true))
+        XCTAssertEqual(motes.childNodes.count, 12)
+        let shared = try XCTUnwrap(motes.childNodes.first?.geometry)
+        XCTAssertTrue(motes.childNodes.allSatisfy { $0.geometry === shared })
+        if UIAccessibility.isReduceMotionEnabled {
+            XCTAssertNil(motes.action(forKey: "drift"))
+        } else {
+            XCTAssertNotNil(motes.action(forKey: "drift"))
+        }
+        XCTAssertNotNil(root.childNode(withName: "fluera-avatar-emblem", recursively: true)?.geometry)
+    }
+
     func testSocialPositionMovesAndClampsToCourtyard() {
         var position = SocialPosition()
         position.move(.forward)

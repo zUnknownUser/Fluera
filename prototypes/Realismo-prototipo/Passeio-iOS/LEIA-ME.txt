@@ -1,0 +1,13 @@
+Passeio iOS - protótipo local
+
+Projeto separado do app Fluera e do passeio Mac. Alvo: iOS 16 ou posterior.
+
+Para instalar no iPhone:
+1. Abra PasseioIOS.xcodeproj no Xcode.
+2. Em Signing & Capabilities do alvo PasseioIOS, selecione sua equipe de desenvolvimento e ajuste o identificador se necessário.
+3. Conecte e desbloqueie o iPhone, confie no Mac se solicitado e selecione o aparelho no Xcode. Ative o Modo de Desenvolvedor se solicitado.
+4. Execute o esquema PasseioIOS. Uma assinatura válida é necessária. O protótipo ainda não foi instalado em aparelho físico.
+
+Controles: arraste o círculo para andar e a cena para olhar. Reiniciar volta à posição inicial; FPS mostra estatísticas.
+
+Estado: compilação para simulador e iOS físico sem assinatura concluída. A cena apareceu no simulador iPhone 17. Gestos, desempenho, aquecimento e memória ainda precisam de teste em aparelho físico. O piso usa iluminação constante para evitar o branco observado no simulador; luz e sombras precisam de refinamento. Panorama é imagem e colisões são aproximadas. Não há avatar, social ou integração com o app principal.

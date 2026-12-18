@@ -1,0 +1,4 @@
+Estudo visual local, nao integrado ao aplicativo.
+Para gerar: neste diretorio execute swift fluera130-terrace3.swift ou swift fluera130-terrace4.swift.
+Modelos, materiais e HDRI da Poly Haven (CC0): painted_wooden_bench, potted_plant_04, street_lamp_01, pachira_aquatica_01, shrub_03, outdoor_table_chair_set_01, rectangular_paving, wood_floor_deck, precast_concrete_wall, sunny_vondelpark.
+Avatar e interacoes ainda nao estao implementados neste estudo. A cena existente no aplicativo foi preservada.

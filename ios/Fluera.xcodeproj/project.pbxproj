@@ -27,17 +27,6 @@
 		A10000000000000000000006 /* LearningCore in Frameworks */ = {isa = PBXBuildFile; productRef = B20000000000000000000003 /* LearningCore */; };
 		A10000000000000000000007 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009 /* LoginView.swift */; };
 		A10000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000010 /* Assets.xcassets */; };
-		F10000000000000000000001 /* ProfileContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* ProfileContracts.swift */; };
-		F10000000000000000000002 /* AccountProfileService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* AccountProfileService.swift */; };
-		F10000000000000000000003 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* ProfileView.swift */; };
-		B91000000000000000000008 /* AppearanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92000000000000000000008 /* AppearanceTests.swift */; };
-		F60000000000000000000004 /* HomeModuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000004 /* HomeModuleTests.swift */; };
-		F10000000000000000000004 /* ProfileSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000004 /* ProfileSessionTests.swift */; };
-		F10000000000000000000005 /* AccountDeletionCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000005 /* AccountDeletionCoordinator.swift */; };
-		F10000000000000000000006 /* AccountDeletionCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000006 /* AccountDeletionCoordinatorTests.swift */; };
-		F50000000000000000000001 /* ProfilePresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000001 /* ProfilePresenter.swift */; };
-		F50000000000000000000002 /* ProfileInteractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000002 /* ProfileInteractor.swift */; };
-		F50000000000000000000003 /* ProfileScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000003 /* ProfileScene.swift */; };
 		B91000000000000000000001 /* AppIconPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92000000000000000000001 /* AppIconPicker.swift */; };
 		B91000000000000000000002 /* AppearanceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92000000000000000000002 /* AppearanceSettings.swift */; };
 		B91000000000000000000003 /* DeletionConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92000000000000000000003 /* DeletionConfirmation.swift */; };
@@ -45,20 +34,31 @@
 		B91000000000000000000005 /* FlueraPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92000000000000000000005 /* FlueraPresentation.swift */; };
 		B91000000000000000000006 /* GlassToasts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92000000000000000000006 /* GlassToasts.swift */; };
 		B91000000000000000000007 /* ThemePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92000000000000000000007 /* ThemePicker.swift */; };
-		F60000000000000000000001 /* HomeModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000001 /* HomeModule.swift */; };
-		F600000000000000000000A1 /* SocialWorldView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F700000000000000000000A1 /* SocialWorldView.swift */; };
-		F60000000000000000000002 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000002 /* HomeView.swift */; };
-		F60000000000000000000003 /* ModuleCarousel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000003 /* ModuleCarousel.swift */; };
+		B91000000000000000000008 /* AppearanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B92000000000000000000008 /* AppearanceTests.swift */; };
+		C11600000000000000000001 /* LiveKit in Frameworks */ = {isa = PBXBuildFile; productRef = C11600000000000000000002 /* LiveKit */; };
 		CE1000000000000000000001 /* ConversationScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000001 /* ConversationScene.swift */; };
-		CE1000000000000000000008 /* ConversationPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000008 /* ConversationPresenter.swift */; };
-		CE1000000000000000000009 /* ConversationInteractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000009 /* ConversationInteractor.swift */; };
 		CE1000000000000000000002 /* ConversationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000002 /* ConversationView.swift */; };
 		CE1000000000000000000003 /* ConversationRoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000003 /* ConversationRoom.swift */; };
 		CE1000000000000000000004 /* ConversationSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000004 /* ConversationSummary.swift */; };
 		CE1000000000000000000005 /* ConversationVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000005 /* ConversationVoice.swift */; };
 		CE1000000000000000000006 /* FirebaseConversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000006 /* FirebaseConversation.swift */; };
 		CE1000000000000000000007 /* ConversationPracticeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000007 /* ConversationPracticeTests.swift */; };
-		C11600000000000000000001 /* LiveKit in Frameworks */ = {isa = PBXBuildFile; productRef = C11600000000000000000002 /* LiveKit */; };
+		CE1000000000000000000008 /* ConversationPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000008 /* ConversationPresenter.swift */; };
+		CE1000000000000000000009 /* ConversationInteractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2000000000000000000009 /* ConversationInteractor.swift */; };
+		F10000000000000000000001 /* ProfileContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* ProfileContracts.swift */; };
+		F10000000000000000000002 /* AccountProfileService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* AccountProfileService.swift */; };
+		F10000000000000000000003 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* ProfileView.swift */; };
+		F10000000000000000000004 /* ProfileSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000004 /* ProfileSessionTests.swift */; };
+		F10000000000000000000005 /* AccountDeletionCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000005 /* AccountDeletionCoordinator.swift */; };
+		F10000000000000000000006 /* AccountDeletionCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000006 /* AccountDeletionCoordinatorTests.swift */; };
+		F50000000000000000000001 /* ProfilePresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000001 /* ProfilePresenter.swift */; };
+		F50000000000000000000002 /* ProfileInteractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000002 /* ProfileInteractor.swift */; };
+		F50000000000000000000003 /* ProfileScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40000000000000000000003 /* ProfileScene.swift */; };
+		F60000000000000000000001 /* HomeModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000001 /* HomeModule.swift */; };
+		F60000000000000000000002 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000002 /* HomeView.swift */; };
+		F60000000000000000000003 /* ModuleCarousel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000003 /* ModuleCarousel.swift */; };
+		F60000000000000000000004 /* HomeModuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70000000000000000000004 /* HomeModuleTests.swift */; };
+		F600000000000000000000A1 /* SocialWorldView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F700000000000000000000A1 /* SocialWorldView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -92,17 +92,6 @@
 		A20000000000000000000008 /* FlueraTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FlueraTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000009 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		A20000000000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		F20000000000000000000001 /* ProfileContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileContracts.swift; sourceTree = "<group>"; };
-		F20000000000000000000002 /* AccountProfileService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountProfileService.swift; sourceTree = "<group>"; };
-		F20000000000000000000003 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
-		B92000000000000000000008 /* AppearanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceTests.swift; sourceTree = "<group>"; };
-		F70000000000000000000004 /* HomeModuleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeModuleTests.swift; sourceTree = "<group>"; };
-		F20000000000000000000004 /* ProfileSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSessionTests.swift; sourceTree = "<group>"; };
-		F20000000000000000000005 /* AccountDeletionCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionCoordinator.swift; sourceTree = "<group>"; };
-		F20000000000000000000006 /* AccountDeletionCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionCoordinatorTests.swift; sourceTree = "<group>"; };
-		F40000000000000000000001 /* ProfilePresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilePresenter.swift; sourceTree = "<group>"; };
-		F40000000000000000000002 /* ProfileInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInteractor.swift; sourceTree = "<group>"; };
-		F40000000000000000000003 /* ProfileScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileScene.swift; sourceTree = "<group>"; };
 		B92000000000000000000001 /* AppIconPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconPicker.swift; sourceTree = "<group>"; };
 		B92000000000000000000002 /* AppearanceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceSettings.swift; sourceTree = "<group>"; };
 		B92000000000000000000003 /* DeletionConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeletionConfirmation.swift; sourceTree = "<group>"; };
@@ -110,19 +99,30 @@
 		B92000000000000000000005 /* FlueraPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlueraPresentation.swift; sourceTree = "<group>"; };
 		B92000000000000000000006 /* GlassToasts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassToasts.swift; sourceTree = "<group>"; };
 		B92000000000000000000007 /* ThemePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePicker.swift; sourceTree = "<group>"; };
-		F70000000000000000000001 /* HomeModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeModule.swift; sourceTree = "<group>"; };
-		F700000000000000000000A1 /* SocialWorldView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialWorldView.swift; sourceTree = "<group>"; };
-		F70000000000000000000002 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
-		F70000000000000000000003 /* ModuleCarousel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleCarousel.swift; sourceTree = "<group>"; };
+		B92000000000000000000008 /* AppearanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppearanceTests.swift; sourceTree = "<group>"; };
 		CE2000000000000000000001 /* ConversationScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationScene.swift; sourceTree = "<group>"; };
-		CE2000000000000000000008 /* ConversationPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationPresenter.swift; sourceTree = "<group>"; };
-		CE2000000000000000000009 /* ConversationInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationInteractor.swift; sourceTree = "<group>"; };
 		CE2000000000000000000002 /* ConversationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationView.swift; sourceTree = "<group>"; };
 		CE2000000000000000000003 /* ConversationRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationRoom.swift; sourceTree = "<group>"; };
 		CE2000000000000000000004 /* ConversationSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationSummary.swift; sourceTree = "<group>"; };
 		CE2000000000000000000005 /* ConversationVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationVoice.swift; sourceTree = "<group>"; };
 		CE2000000000000000000006 /* FirebaseConversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseConversation.swift; sourceTree = "<group>"; };
 		CE2000000000000000000007 /* ConversationPracticeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationPracticeTests.swift; sourceTree = "<group>"; };
+		CE2000000000000000000008 /* ConversationPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationPresenter.swift; sourceTree = "<group>"; };
+		CE2000000000000000000009 /* ConversationInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationInteractor.swift; sourceTree = "<group>"; };
+		F20000000000000000000001 /* ProfileContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileContracts.swift; sourceTree = "<group>"; };
+		F20000000000000000000002 /* AccountProfileService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountProfileService.swift; sourceTree = "<group>"; };
+		F20000000000000000000003 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		F20000000000000000000004 /* ProfileSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSessionTests.swift; sourceTree = "<group>"; };
+		F20000000000000000000005 /* AccountDeletionCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionCoordinator.swift; sourceTree = "<group>"; };
+		F20000000000000000000006 /* AccountDeletionCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountDeletionCoordinatorTests.swift; sourceTree = "<group>"; };
+		F40000000000000000000001 /* ProfilePresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilePresenter.swift; sourceTree = "<group>"; };
+		F40000000000000000000002 /* ProfileInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInteractor.swift; sourceTree = "<group>"; };
+		F40000000000000000000003 /* ProfileScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileScene.swift; sourceTree = "<group>"; };
+		F70000000000000000000001 /* HomeModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeModule.swift; sourceTree = "<group>"; };
+		F70000000000000000000002 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		F70000000000000000000003 /* ModuleCarousel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleCarousel.swift; sourceTree = "<group>"; };
+		F70000000000000000000004 /* HomeModuleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeModuleTests.swift; sourceTree = "<group>"; };
+		F700000000000000000000A1 /* SocialWorldView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialWorldView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -224,15 +224,6 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		F30000000000000000000001 /* App */ = {
-			isa = PBXGroup;
-			children = (
-				A20000000000000000000001 /* FlueraApp.swift */,
-				A20000000000000000000002 /* AppServices.swift */,
-			);
-			path = App;
-			sourceTree = "<group>";
-		};
 		B93000000000000000000001 /* Appearance */ = {
 			isa = PBXGroup;
 			children = (
@@ -248,16 +239,28 @@
 			path = Features/Appearance;
 			sourceTree = "<group>";
 		};
-		F30000000000000000000004 /* Home */ = {
+		CE3000000000000000000001 /* Conversation */ = {
 			isa = PBXGroup;
 			children = (
-				F70000000000000000000001 /* HomeModule.swift */,
-				F700000000000000000000A1 /* SocialWorldView.swift */,
-				F70000000000000000000002 /* HomeView.swift */,
-				F70000000000000000000003 /* ModuleCarousel.swift */,
+				CE2000000000000000000001 /* ConversationScene.swift */,
+				CE2000000000000000000008 /* ConversationPresenter.swift */,
+				CE2000000000000000000009 /* ConversationInteractor.swift */,
+				CE2000000000000000000002 /* ConversationView.swift */,
+				CE2000000000000000000003 /* ConversationRoom.swift */,
+				CE2000000000000000000004 /* ConversationSummary.swift */,
+				CE2000000000000000000005 /* ConversationVoice.swift */,
 			);
-			name = Home;
-			path = Features/Home;
+			name = Conversation;
+			path = Features/Conversation;
+			sourceTree = "<group>";
+		};
+		F30000000000000000000001 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				A20000000000000000000001 /* FlueraApp.swift */,
+				A20000000000000000000002 /* AppServices.swift */,
+			);
+			path = App;
 			sourceTree = "<group>";
 		};
 		F30000000000000000000002 /* Profile */ = {
@@ -285,19 +288,16 @@
 			path = Core;
 			sourceTree = "<group>";
 		};
-		CE3000000000000000000001 /* Conversation */ = {
+		F30000000000000000000004 /* Home */ = {
 			isa = PBXGroup;
 			children = (
-				CE2000000000000000000001 /* ConversationScene.swift */,
-				CE2000000000000000000008 /* ConversationPresenter.swift */,
-				CE2000000000000000000009 /* ConversationInteractor.swift */,
-				CE2000000000000000000002 /* ConversationView.swift */,
-				CE2000000000000000000003 /* ConversationRoom.swift */,
-				CE2000000000000000000004 /* ConversationSummary.swift */,
-				CE2000000000000000000005 /* ConversationVoice.swift */,
+				F70000000000000000000001 /* HomeModule.swift */,
+				F700000000000000000000A1 /* SocialWorldView.swift */,
+				F70000000000000000000002 /* HomeView.swift */,
+				F70000000000000000000003 /* ModuleCarousel.swift */,
 			);
-			name = Conversation;
-			path = Features/Conversation;
+			name = Home;
+			path = Features/Home;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -522,14 +522,16 @@
 		E10000000000000000000003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Midnight Sunset Lagoon Violet Mono";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Fluera/Fluera.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Debug.plist;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Use o microfone para gravar suas respostas e, quando você ativar, conversar por voz no mundo social.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "O iOS transcreve sua resposta em inglês. Se o reconhecimento local estiver indisponível, o áudio poderá ser enviado à Apple.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Midnight Sunset Lagoon Violet Mono";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -543,14 +545,16 @@
 		E10000000000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Midnight Sunset Lagoon Violet Mono";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Fluera/Fluera.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Release.plist;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Use o microfone para gravar suas respostas e, quando você ativar, conversar por voz no mundo social.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "O iOS transcreve sua resposta em inglês. Se o reconhecimento local estiver indisponível, o áudio poderá ser enviado à Apple.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = "Midnight Sunset Lagoon Violet Mono";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -654,7 +658,10 @@
 		C11600000000000000000003 /* XCRemoteSwiftPackageReference "client-sdk-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/livekit/client-sdk-swift";
-			requirement = {kind = exactVersion; version = 2.21.0; };
+			requirement = {
+				kind = exactVersion;
+				version = 2.21.0;
+			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 

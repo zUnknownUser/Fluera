@@ -1,0 +1,15 @@
+FLUERA - PASSEIO LOCAL (protótipo)
+
+Um passeio em primeira pessoa pelo terraço do estudo Realismo-prototipo. É separado do aplicativo e não substitui a cena existente.
+
+Para abrir neste Mac: dê dois cliques em Iniciar.command. Ele compila com swiftc, executa os testes de navegação e abre a janela. Mantenha a pasta assets ao lado da pasta Passeio-local, dentro de Realismo-prototipo. Requer as ferramentas Swift do Mac.
+
+Controles: W/A/S/D anda; setas ou arrastar dentro da janela olha; R reinicia; P mostra/oculta estatísticas. Feche a janela para sair.
+
+Estado: geometria e materiais do estudo terrace4, reaproveitamento de modelos, câmera, movimento e colisões aproximadas com limites, canteiros e mobiliário. O panorama ao redor é uma imagem, não terreno explorável.
+
+Verificação: compilação e testes de direção, velocidade diagonal, limites, passagem por obstáculos e deslizamento. Navegação e bloqueio em canteiro também foram experimentados na janela deste Mac. Isso não valida outros dispositivos.
+
+Limites: não há avatar, animação final, interações sociais ou integração iOS aqui. Iluminação, sombras, colisões e desempenho em dispositivos reais ainda precisam de refinamento. O candidato de avatar é apenas um teste técnico. Não é um jogo final nem uma distribuição.
+
+Cena: CenaTerrace.swift; navegação: Navegacao.swift; janela e testes: main.swift. O estudo original e o aplicativo foram preservados. As fontes e licenças dos assets estão no LEIA-ME.txt da pasta superior.

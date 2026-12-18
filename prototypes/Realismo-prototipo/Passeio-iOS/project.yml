@@ -1,0 +1,42 @@
+name: PasseioIOS
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  PasseioIOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: assets
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fluera.passeio.local
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Passeio local
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+  PasseioIOSTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: PasseioIOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fluera.passeio.local.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  PasseioIOS:
+    build:
+      targets:
+        PasseioIOS: all
+        PasseioIOSTests: [test]
+    test:
+      targets:
+        - PasseioIOSTests

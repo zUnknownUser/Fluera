@@ -1,0 +1,1 @@
+Stylish Game Character for Unity, Jay2222, OpenGameArt.org, CC0. Modelo rigado, sem caminhada pronta. Extraidos somente FBX e texturas, sem executar scripts do pacote. Candidato para estudo, ainda nao integrado ao aplicativo.
